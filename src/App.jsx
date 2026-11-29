@@ -7,13 +7,15 @@ import {
   getRedirectResult,
   signOut,
 } from "firebase/auth";
-import { doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db, googleProvider, SUPERADMIN_EMAIL } from "./firebase";
+import { useProStatus } from "./pro";
 import Landing from "./components/Landing";
 import Builder from "./components/Builder";
 import Dashboard, { Superadmin } from "./components/Dashboard";
 import Login from "./components/Login";
 import Pro from "./components/Pro";
+import ProfileSettings from "./components/ProfileSettings";
 
 // Premium navbar: one clean row, sticky. Desktop shows the links inline.
 // On phones the links move into a hamburger menu, so the bar never wraps
@@ -21,12 +23,14 @@ import Pro from "./components/Pro";
 // (avatar + name) with My Dashboard, Superadmin (Maisha only) and Sign
 // out inside it — there is no separate Sign out button. The dark/light
 // toggle is an icon only: a moon in light mode, a sun in dark mode.
-function Header({ user, theme, toggleTheme }) {
+function Header({ user, profile, theme, toggleTheme }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const profileRef = useRef(null);
   const isAdmin = user?.email === SUPERADMIN_EMAIL;
-  const initial = (user?.displayName || user?.email || "U").trim().charAt(0).toUpperCase();
+  // The name saved in Profile Settings wins over the Google account name.
+  const shownName = profile?.displayName || user?.displayName || user?.email || "U";
+  const initial = shownName.trim().charAt(0).toUpperCase();
 
   // Close the profile dropdown when the user clicks anywhere else, or
   // presses Escape.
@@ -88,16 +92,17 @@ function Header({ user, theme, toggleTheme }) {
                 ) : (
                   <span className="avatar-fallback">{initial}</span>
                 )}
-                <span className="profile-name">{user.displayName || user.email}</span>
+                <span className="profile-name">{shownName}</span>
                 <span className="caret">▾</span>
               </button>
               {profileOpen && (
                 <div className="profile-menu" role="menu">
                   <div className="profile-menu-head">
-                    <strong>{user.displayName || "My account"}</strong>
+                    <strong>{shownName}</strong>
                     <span>{user.email}</span>
                   </div>
                   <Link to="/dashboard" onClick={closeMenus}>My Dashboard</Link>
+                  <Link to="/profile" onClick={closeMenus}>Profile Settings</Link>
                   {isAdmin && <Link to="/superadmin" onClick={closeMenus}>Superadmin</Link>}
                   <button
                     className="profile-signout"
@@ -132,6 +137,7 @@ function Header({ user, theme, toggleTheme }) {
           <Link to="/" onClick={closeMenus}>Home</Link>
           <Link to="/builder" onClick={closeMenus}>Builder</Link>
           <Link to="/dashboard" onClick={closeMenus}>My Dashboard</Link>
+          {user && <Link to="/profile" onClick={closeMenus}>Profile Settings</Link>}
           {isAdmin && <Link to="/superadmin" onClick={closeMenus}>Superadmin</Link>}
           {!user && <Link to="/login" onClick={closeMenus}>Sign in with Google</Link>}
         </nav>
@@ -164,20 +170,25 @@ export default function App() {
       setUser(u);
       setAuthReady(true);
       if (u) {
-        // Upsert the user profile on every sign-in.
+        // Upsert the user profile on every sign-in — but NEVER overwrite
+        // a display name the user saved in Profile Settings, and never
+        // reset createdAt. The saved name wins over the Google name.
         try {
-          await setDoc(
-            doc(db, "users", u.uid),
-            {
-              uid: u.uid,
-              email: u.email,
-              displayName: u.displayName || "",
-              photoURL: u.photoURL || "",
-              lastSeen: serverTimestamp(),
-              createdAt: serverTimestamp(),
-            },
-            { merge: true }
-          );
+          const ref = doc(db, "users", u.uid);
+          const snap = await getDoc(ref);
+          const data = {
+            uid: u.uid,
+            email: u.email,
+            photoURL: u.photoURL || "",
+            lastSeen: serverTimestamp(),
+          };
+          if (!snap.exists()) {
+            data.displayName = u.displayName || "";
+            data.createdAt = serverTimestamp();
+          } else if (!snap.data().displayName) {
+            data.displayName = u.displayName || "";
+          }
+          await setDoc(ref, data, { merge: true });
         } catch (e) {
           // Profile upsert must never break sign-in; it is retried next sign-in.
           console.warn("User profile upsert failed:", e.message);
@@ -207,10 +218,13 @@ export default function App() {
   };
 
   const toggleTheme = () => setTheme((t) => (t === "dark" ? "light" : "dark"));
+  // The saved profile (display name, username, Pro) — the navbar shows
+  // the saved display name, not the Google account name.
+  const { profile } = useProStatus(user);
 
   return (
     <BrowserRouter>
-      <Header user={user} theme={theme} toggleTheme={toggleTheme} />
+      <Header user={user} profile={profile} theme={theme} toggleTheme={toggleTheme} />
       {authError && (
         <div className="container"><div className="error-box">{authError}</div></div>
       )}
@@ -223,6 +237,7 @@ export default function App() {
           <Route path="/builder" element={<Builder user={user} />} />
           <Route path="/pro" element={<Pro user={user} />} />
           <Route path="/dashboard" element={<Dashboard user={user} />} />
+          <Route path="/profile" element={<ProfileSettings user={user} />} />
           <Route path="/superadmin" element={<Superadmin user={user} />} />
           <Route path="*" element={<Landing user={user} />} />
         </Routes>

@@ -293,6 +293,8 @@ table.tbl th { color: var(--muted); }
 .warn-box { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; border-radius: 12px; padding: 0.9rem 1.1rem; margin: 1rem 0; line-height: 1.6; }
 [data-theme="dark"] .warn-box { background: #451a03; border-color: #b45309; color: #fde68a; }
 .error-box { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; border-radius: 12px; padding: 0.9rem 1.1rem; margin: 1rem 0; }
+.success-box { background: #ecfdf5; border: 1px solid #6ee7b7; color: #065f46; border-radius: 12px; padding: 0.9rem 1.1rem; margin: 1rem 0; font-weight: 600; }
+[data-theme="dark"] .success-box { background: #022c22; color: #6ee7b7; }
 [data-theme="dark"] .error-box { background: #450a0a; color: #fecaca; }
 
 /* Animations */

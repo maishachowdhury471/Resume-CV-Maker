@@ -107,7 +107,8 @@ export default function Dashboard({ user }) {
     <div className="container section">
       <h2 style={{ textAlign: "left" }}>My CVs &amp; Resumes</h2>
       <p className="sub" style={{ textAlign: "left", margin: "0 0 1.5rem" }}>
-        Signed in as {user.displayName || user.email}. Only you can see these documents.
+        Signed in as {profile?.displayName || user.displayName || user.email}
+        {profile?.username ? ` (@${profile.username})` : ""}. Only you can see these documents.
       </p>
       <div className={`card plan-card ${isPro ? "pro" : ""}`} style={{ marginBottom: "1.5rem" }}>
         {isPro ? (
@@ -127,6 +128,7 @@ export default function Dashboard({ user }) {
       <div style={{ marginBottom: "1.5rem", display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
         <button className="btn" onClick={() => navigate("/builder")}>+ Create new CV</button>
         <button className="btn ghost" onClick={() => navigate("/builder?type=Resume")}>+ Create new Resume</button>
+        <button className="btn ghost" onClick={() => navigate("/profile")}>Profile Settings</button>
         {isSuperadmin && (
           <button className="btn ghost" onClick={() => navigate("/superadmin")}>Superadmin view</button>
         )}

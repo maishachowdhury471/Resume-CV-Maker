@@ -17,12 +17,36 @@ service cloud.firestore {
     // ONLY the Pro fields (proUntil, isPro) of any user — that is how
     // a bKash payment approval turns a user Pro. Nothing else about
     // another user's profile can be changed by the superadmin.
+    // The email is NEVER changeable from the site: an owner update may
+    // touch only displayName, username, photoURL and lastSeen, so the
+    // stored email always stays equal to the Google sign-in email.
+    // A create must carry the sign-in email and uid.
     match /users/{uid} {
       allow read: if isOwner(uid) || isSuperadmin();
-      allow create, update: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'username', 'photoURL', 'lastSeen', 'createdAt']);
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'username', 'photoURL', 'lastSeen']);
       allow update: if isSuperadmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['proUntil', 'isPro']);
       allow delete: if false;
+    }
+
+    // Username registry: one document per username (id = lowercase
+    // username), so a name can belong to only one user. A signed-in user
+    // may create a name that is still free and delete only their own
+    // name (when they change or remove it). Anyone signed in may read
+    // it — that is how the settings page checks if a name is taken.
+    match /usernames/{name} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && name.matches('^[a-z0-9_.]{3,20}$')
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == name;
+      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow update: if false;
     }
 
     // bKash payment requests (manual Pro approval): a signed-in user
