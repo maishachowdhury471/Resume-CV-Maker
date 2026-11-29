@@ -56,7 +56,13 @@ export default function Builder({ user }) {
     if (params.get("sample") === "1") return cloneData(RONI_CV_DATA);
     const t = TEMPLATES.find((x) => x.id === params.get("template"));
     if (t) return cloneData(sampleForTemplate(t));
-    return emptyData();
+    if (docId) return emptyData(); // editing a saved doc: content loads from Firestore below
+    // First load with a template already pre-selected (e.g. Classic Green):
+    // load that template's example content right away, so the form and the
+    // live preview are never empty. Only the pre-selected template's
+    // example loads here — a user's own typed content is never touched,
+    // because this runs once, before anything is typed.
+    return cloneData(sampleForTemplate(initialTemplate));
   });
   const [templateId, setTemplateId] = useState(initialTemplate.id);
   const [color, setColor] = useState("");
