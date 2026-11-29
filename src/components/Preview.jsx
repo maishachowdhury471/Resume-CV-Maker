@@ -1,8 +1,31 @@
-import { forwardRef } from "react";
+import { forwardRef, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { computePageBreaks } from "../pagination";
 
-// A4 sheet preview. Always renders on a clean white sheet so the PDF and
-// print output look right, even when the site is in dark mode.
-const Preview = forwardRef(function Preview({ data, template, color, docType }, ref) {
+// A4 sheet preview, paginated into real A4 pages.
+// Maisha's rule: a Resume is exactly 1 page, a CV is 2 to 4 pages.
+// The content is split into small blocks (header, each job, each project,
+// each section). Page breaks always fall on a block boundary, so no block
+// is ever cut in half — unless one block alone is taller than a page.
+// The preview shows one .sheet per page; the PDF is made from the same
+// pages, so the preview and the PDF always have the same page count.
+// Always renders on a clean white sheet so the PDF and print output look
+// right, even when the site is in dark mode.
+
+const A4_RATIO = 297 / 210; // height / width of an A4 page
+const SHEET_PAD = 0.045; // .sheet padding is 4.5% of its width
+// The sheet is ALWAYS laid out at a fixed A4 width (794px = 210mm at
+// 96dpi) and scaled down with a CSS transform to fit the preview column.
+// That makes the page count the same on every screen: a phone's narrow
+// column only shrinks the page visually, it never reflows the text, so
+// a Resume that fits on 1 page on a laptop also fits on 1 page on a
+// phone — and the PDF (made from the same pages, unscaled) matches.
+// The base font size (15.4px at 794px wide) is chosen so the preview
+// looks exactly as it did before, when the sheet was fluid.
+
+const Preview = forwardRef(function Preview(
+  { data, template, color, docType, maxPages = 4, onPageCount },
+  ref
+) {
   const p = data.personal || {};
   const accent = color || template.accent;
   const fresher = template.fresher;
@@ -28,110 +51,138 @@ const Preview = forwardRef(function Preview({ data, template, color, docType }, 
     return <h2 style={{ borderColor: accent, color: accent }}>{title}</h2>;
   };
 
-  const eduBlock = edu.length > 0 && (
-    <section>
-      {section("Education")}
-      {edu.map((e, i) => (
-        <div key={i}>
-          <h3>
-            {e.degree} {e.field ? `in ${e.field}` : ""}
-          </h3>
-          <p>
-            {e.school}
-            {(e.startYear || e.endYear) && (
-              <span className="meta"> — {e.startYear}{e.endYear ? ` – ${e.endYear}` : ""}</span>
-            )}
-          </p>
-          {e.result && <p className="meta">{e.result}</p>}
-        </div>
-      ))}
-    </section>
-  );
+  // Each section is an array of blocks. The section heading lives inside
+  // the first block of the section, so a heading can never end up alone
+  // at the bottom of a page. Every block carries data-block so the page
+  // breaks can be measured.
+  const summaryBlocks = data.summary
+    ? [
+        <section key="summary" data-block>
+          {section("Summary")}
+          <p>{data.summary}</p>
+        </section>,
+      ]
+    : [];
 
-  const skillsBlock = skills.length > 0 && (
-    <section>
-      {section("Skills")}
-      <div className="skill-tags">
-        {skills.map((s, i) => (
-          <span key={i}>{s}</span>
-        ))}
-      </div>
-    </section>
-  );
+  const eduBlocks = edu.map((e, i) => (
+    <div key={`edu-${i}`} data-block>
+      {i === 0 && section("Education")}
+      <h3>
+        {e.degree} {e.field ? `in ${e.field}` : ""}
+      </h3>
+      <p>
+        {e.school}
+        {(e.startYear || e.endYear) && (
+          <span className="meta"> — {e.startYear}{e.endYear ? ` – ${e.endYear}` : ""}</span>
+        )}
+      </p>
+      {e.result && <p className="meta">{e.result}</p>}
+    </div>
+  ));
 
-  const expBlock = exp.length > 0 && (
-    <section>
-      {section("Experience")}
-      {exp.map((e, i) => (
-        <div key={i}>
-          <h3>{e.role}</h3>
-          <p>
-            {e.company}
-            {(e.startDate || e.endDate) && (
-              <span className="meta"> — {e.startDate}{e.endDate ? ` – ${e.endDate}` : ""}{e.current ? " (Present)" : ""}</span>
-            )}
-          </p>
-          {e.points && (
+  const skillsBlocks =
+    skills.length > 0
+      ? [
+          <section key="skills" data-block>
+            {section("Skills")}
+            <div className="skill-tags">
+              {skills.map((s, i) => (
+                <span key={i}>{s}</span>
+              ))}
+            </div>
+          </section>,
+        ]
+      : [];
+
+  const expBlocks = exp.map((e, i) => (
+    <div key={`exp-${i}`} data-block>
+      {i === 0 && section("Experience")}
+      <h3>{e.role}</h3>
+      <p>
+        {e.company}
+        {(e.startDate || e.endDate) && (
+          <span className="meta"> — {e.startDate}{e.endDate ? ` – ${e.endDate}` : ""}{e.current ? " (Present)" : ""}</span>
+        )}
+      </p>
+      {e.points && (
+        <ul>
+          {e.points.split("\n").filter(Boolean).map((line, j) => (
+            <li key={j}>{line}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  ));
+
+  const projBlocks = proj.map((x, i) => (
+    <div key={`proj-${i}`} data-block>
+      {i === 0 && section("Projects")}
+      <h3>{x.name}{x.role ? <span className="meta"> — {x.role}</span> : null}</h3>
+      {x.link && <p className="meta">{x.link}</p>}
+      {x.description && <p>{x.description}</p>}
+    </div>
+  ));
+
+  const certBlocks =
+    certs.length > 0
+      ? [
+          <section key="certs" data-block>
+            {section("Certifications")}
             <ul>
-              {e.points.split("\n").filter(Boolean).map((line, j) => (
-                <li key={j}>{line}</li>
+              {certs.map((c, i) => (
+                <li key={i}>{c}</li>
               ))}
             </ul>
-          )}
-        </div>
-      ))}
-    </section>
+          </section>,
+        ]
+      : [];
+
+  const langBlocks =
+    lang.length > 0
+      ? [
+          <section key="lang" data-block>
+            {section("Languages")}
+            <p>{lang.map((l) => `${l.name}${l.level ? ` (${l.level})` : ""}`).join("  •  ")}</p>
+          </section>,
+        ]
+      : [];
+
+  const refBlocks =
+    refs.length > 0
+      ? [
+          <section key="refs" data-block>
+            {section("References")}
+            {refs.map((r, i) => (
+              <p key={i}>
+                {r.name}
+                {r.relation ? <span className="meta"> — {r.relation}</span> : null}
+                {r.contact ? <span className="meta"> — {r.contact}</span> : null}
+              </p>
+            ))}
+          </section>,
+        ]
+      : [];
+
+  const footerBlock = (
+    <div key="footer" data-block style={{ marginTop: "1.2em", fontSize: "0.85em", color: "#9ca3af", textAlign: "center" }}>
+      {docType} — made with CV &amp; Resume Maker
+    </div>
   );
 
-  const projBlock = proj.length > 0 && (
-    <section>
-      {section("Projects")}
-      {proj.map((x, i) => (
-        <div key={i}>
-          <h3>{x.name}{x.role ? <span className="meta"> — {x.role}</span> : null}</h3>
-          {x.link && <p className="meta">{x.link}</p>}
-          {x.description && <p>{x.description}</p>}
-        </div>
-      ))}
-    </section>
-  );
-
-  const langBlock = lang.length > 0 && (
-    <section>
-      {section("Languages")}
-      <p>{lang.map((l) => `${l.name}${l.level ? ` (${l.level})` : ""}`).join("  •  ")}</p>
-    </section>
-  );
-
-  const certBlock = certs.length > 0 && (
-    <section>
-      {section("Certifications")}
-      <ul>
-        {certs.map((c, i) => (
-          <li key={i}>{c}</li>
-        ))}
-      </ul>
-    </section>
-  );
-
-  const refBlock = refs.length > 0 && (
-    <section>
-      {section("References")}
-      {refs.map((r, i) => (
-        <p key={i}>
-          {r.name}
-          {r.relation ? <span className="meta"> — {r.relation}</span> : null}
-          {r.contact ? <span className="meta"> — {r.contact}</span> : null}
-        </p>
-      ))}
-    </section>
-  );
+  // Fresher templates lead with Education, Skills, Projects.
+  const sectionArrays = fresher
+    ? [summaryBlocks, eduBlocks, skillsBlocks, projBlocks, certBlocks, expBlocks, langBlocks, refBlocks]
+    : [summaryBlocks, expBlocks, eduBlocks, skillsBlocks, projBlocks, certBlocks, langBlocks, refBlocks];
 
   // Header style comes from the template: "left" (default), "center" or
-  // "banner" (full-width accent band with white text).
+  // "banner" (full-width accent band with white text). A banner header
+  // bleeds to the sheet edges, so it is rendered as a direct child of the
+  // first page's sheet — not inside the paginated flow. The sidebar
+  // layout also uses a banner header.
   const headerStyle = template.header || "left";
+  const isBanner = headerStyle === "banner" || template.layout === "sidebar";
   const header = (
-    <header style={headerStyle === "center" ? { textAlign: "center" } : undefined}>
+    <header data-block style={headerStyle === "center" ? { textAlign: "center" } : undefined}>
       {p.photo && <img className="photo" src={p.photo} alt="Profile photo" />}
       <h1 style={{ color: template.layout === "sidebar" ? accent : "#111827" }}>
         {p.fullName || "Your Name"}
@@ -140,55 +191,139 @@ const Preview = forwardRef(function Preview({ data, template, color, docType }, 
       {contact && <div className="contact">{contact}</div>}
     </header>
   );
-
-  const bannerHeader = (
-    <div style={{ background: accent, color: "#fff", margin: "-5.5% -5.5% 0", padding: "5.5% 5.5% 3%" }}>
+  const banner = (
+    <div style={{ background: accent, color: "#fff", margin: "-5.5% -5.5% 0", padding: "5.5% 5.5% 3%", flex: "none" }}>
       <h1 style={{ color: "#fff" }}>{p.fullName || "Your Name"}</h1>
       {p.jobTitle && <div style={{ opacity: 0.9, fontSize: "1.15em" }}>{p.jobTitle}</div>}
       {contact && <div style={{ opacity: 0.85, marginTop: "0.4em" }}>{contact}</div>}
     </div>
   );
 
-  const summaryBlock = data.summary && (
-    <section>
-      {section("Summary")}
-      <p>{data.summary}</p>
-    </section>
-  );
+  // The paginated flow: everything except a banner header.
+  const flowContent =
+    template.layout === "sidebar" ? (
+      <>
+        <div className="side" style={{ marginTop: "1em" }}>
+          <div className="main">{sectionArrays.slice(0, 3).flat()}</div>
+          <div className="rail">{sectionArrays.slice(3).flat()}</div>
+        </div>
+        {footerBlock}
+      </>
+    ) : (
+      <>
+        {!isBanner && header}
+        {sectionArrays.flat()}
+        {footerBlock}
+      </>
+    );
 
-  // Fresher templates lead with Education, Skills, Projects.
-  const body = fresher
-    ? [summaryBlock, eduBlock, skillsBlock, projBlock, certBlock, expBlock, langBlock, refBlock]
-    : [summaryBlock, expBlock, eduBlock, skillsBlock, projBlock, certBlock, langBlock, refBlock];
+  // ---- Pagination: measure the flow and split it into A4 pages. ----
+  // All measurements are in layout pixels (offsetTop / offsetHeight /
+  // clientWidth). Layout sizes ignore the scale transform, so they are
+  // the true A4 sizes on every screen.
+  const containerRef = useRef(null);
+  const wrapperRef = useRef(null);
+  const flowRef = useRef(null);
+  const clipRef = useRef(null);
+  const lastReported = useRef("");
+  const [pageOffsets, setPageOffsets] = useState([0]);
+  const [wrapWidth, setWrapWidth] = useState(0);
+  const [scale, setScale] = useState(1);
+  const [wrapH, setWrapH] = useState(0);
+
+  // Re-measure when the preview column changes width.
+  useEffect(() => {
+    const el = wrapperRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver((entries) => {
+      const w = entries[0] && entries[0].contentRect ? entries[0].contentRect.width : 0;
+      setWrapWidth((prev) => (Math.abs(prev - w) > 1 ? w : prev));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    const flow = flowRef.current;
+    const clip = clipRef.current;
+    const wrapper = wrapperRef.current;
+    const pagesEl = containerRef.current;
+    if (!flow || !wrapper || !pagesEl) return;
+    const sheetEl = flow.closest(".sheet");
+    if (!sheetEl) return;
+    const sheetW = sheetEl.clientWidth; // 794, fixed
+    if (!(sheetW > 0)) return;
+    const sheetH = sheetW * A4_RATIO;
+    const pad = SHEET_PAD * sheetW;
+    // One page's content height: the sheet minus its top and bottom
+    // padding, less a few pixels of safety so a line never touches the
+    // page edge. Page 1 is shorter when a banner sits above the flow.
+    const pageH = Math.max(50, sheetH - 2 * pad - 4);
+    const firstPageH = clip ? Math.max(50, clip.clientHeight - 4) : pageH;
+    const blocks = Array.from(flow.querySelectorAll("[data-block]")).map((el) => ({
+      top: el.offsetTop,
+      bottom: el.offsetTop + el.offsetHeight,
+    }));
+    if (!blocks.length) return;
+    const breaks = computePageBreaks(blocks, pageH, firstPageH);
+    setPageOffsets((prev) => {
+      const next = JSON.stringify(breaks);
+      return JSON.stringify(prev) === next ? prev : breaks;
+    });
+    // Scale the fixed-width sheet down to the column width (never up).
+    // The wrapper's height is the scaled height of all the pages.
+    const s = wrapper.clientWidth > 0 ? Math.min(1, wrapper.clientWidth / sheetW) : 1;
+    setScale(s);
+    setWrapH(Math.ceil(pagesEl.offsetHeight * s) + 2);
+    if (onPageCount) {
+      const total = breaks.length;
+      const shown = Math.min(total, maxPages);
+      const key = `${total}/${shown}`;
+      if (lastReported.current !== key) {
+        lastReported.current = key;
+        onPageCount({ total, shown });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, template, color, docType, maxPages, wrapWidth, pageOffsets]);
+
+  const shownOffsets = pageOffsets.slice(0, maxPages);
 
   return (
     <div
-      className="sheet"
-      ref={ref}
-      id="cv-sheet"
-      style={template.font === "serif" ? { fontFamily: "Georgia, 'Times New Roman', serif" } : undefined}
+      className="sheet-scale"
+      ref={wrapperRef}
+      style={wrapH ? { height: `${wrapH}px` } : undefined}
     >
-      {template.layout === "sidebar" ? (
-        <>
-          <div style={{ background: accent, color: "#fff", margin: "-5.5% -5.5% 0", padding: "5.5% 5.5% 3%" }}>
-            <h1 style={{ color: "#fff" }}>{p.fullName || "Your Name"}</h1>
-            {p.jobTitle && <div style={{ opacity: 0.9, fontSize: "1.15em" }}>{p.jobTitle}</div>}
-            {contact && <div style={{ opacity: 0.85, marginTop: "0.4em" }}>{contact}</div>}
+    <div
+      className="pdf-pages"
+      id="cv-sheet"
+      ref={(el) => {
+        containerRef.current = el;
+        if (typeof ref === "function") ref(el);
+        else if (ref) ref.current = el;
+      }}
+      style={scale !== 1 ? { transform: `scale(${scale})` } : undefined}
+    >
+      {shownOffsets.map((offset, i) => (
+        <div
+          className="sheet page-sheet"
+          key={i}
+          style={template.font === "serif" ? { fontFamily: "Georgia, 'Times New Roman', serif" } : undefined}
+        >
+          {i === 0 && isBanner && banner}
+          <div className="page-clip" ref={i === 0 ? clipRef : undefined}>
+            <div
+              className="page-flow"
+              ref={i === 0 ? flowRef : undefined}
+              style={{ transform: `translateY(${-offset}px)` }}
+            >
+              {flowContent}
+            </div>
           </div>
-          <div className="side" style={{ marginTop: "1em" }}>
-            <div className="main">{body.slice(0, 3)}</div>
-            <div className="rail">{body.slice(3)}</div>
-          </div>
-        </>
-      ) : (
-        <>
-          {headerStyle === "banner" ? bannerHeader : header}
-          {body}
-        </>
-      )}
-      <div style={{ marginTop: "1.2em", fontSize: "0.85em", color: "#9ca3af", textAlign: "center" }}>
-        {docType} — made with CV &amp; Resume Maker
-      </div>
+        </div>
+      ))}
+    </div>
     </div>
   );
 });

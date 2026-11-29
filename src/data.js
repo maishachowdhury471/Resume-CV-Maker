@@ -508,7 +508,7 @@ export const RONI_RESUME_DATA = {
     photo: "",
   },
   summary:
-    "Computer & Software Engineer with hands-on experience in software development, database management and system administration. Seeking a challenging role where I can build efficient solutions and keep growing my professional skills.",
+    "Computer & Software Engineer with hands-on experience in software development.",
   education: [
     {
       school: "IUBAT — International University of Business Agriculture and Technology",
@@ -526,7 +526,7 @@ export const RONI_RESUME_DATA = {
       startDate: "10 October 2026",
       endDate: "Present",
       current: true,
-      points: "Teaching ICT and Physics classes.\nAssisting students with classwork and understanding of ICT and Physics topics.",
+      points: "Teaching ICT and Physics classes.",
     },
     {
       company: "WTSolvers — Dhaka, Bangladesh",
@@ -534,8 +534,7 @@ export const RONI_RESUME_DATA = {
       startDate: "April 2026",
       endDate: "August 2026",
       current: false,
-      points:
-        "Developing and maintaining server-side logic and database management systems.\nSupporting server configuration and optimization tasks under senior supervision.",
+      points: "Developing and maintaining server-side logic and database management systems.",
     },
   ],
   skills: ["Python", "JavaScript", "React", "Node.js", "PostgreSQL", "Git & GitHub", "Docker"],
@@ -545,29 +544,31 @@ export const RONI_RESUME_DATA = {
       role: "FastAPI, PostgreSQL, Python, JavaScript, PWA",
       link: "https://hishab-nikash-production.up.railway.app",
       description:
-        "Smart daily income-expense tracker with AI quick entry in Bangla/English, 55 categories, month summary and AI advice.",
+        "Daily income-expense tracker with AI quick entry and 55 categories.",
     },
     {
       name: "NNS - Namaz Notification System",
       role: "PWA, JavaScript, Netlify Functions, Web Push",
       link: "https://nns-namaz-bd.netlify.app/",
       description:
-        "Location-based prayer-time app with village-mosque calculation, hourly and 10-minute reminders, Azan and Jamaat notifications.",
+        "Prayer-time app with village-mosque calculation and Azan and Jamaat alerts.",
     },
     {
       name: "Barati Cable Network - Digital WiFi Khata",
       role: "React, TypeScript, Tailwind CSS, Firebase",
       link: "https://bcn-barati-cable-network.web.app",
       description:
-        "Digital ledger for a local WiFi ISP — around 350 customers, monthly billing by real calendar months and due tracking.",
+        "Digital ledger for a local WiFi ISP — 350 customers and monthly billing.",
     },
   ],
   certifications: [],
-  languages: [
-    { name: "Bangla", level: "Native" },
-    { name: "English", level: "Fluent" },
-  ],
-  references: [{ name: "Available on request", relation: "", contact: "" }],
+  // No languages on the 1-page resume — a Resume must fit on exactly
+  // 1 page, so the space goes to skills, experience and projects.
+  // (The full CV still lists Bangla and English.)
+  languages: [],
+  // No references on a 1-page resume — they take space and employers ask
+  // for them later. Keep the space for skills and projects instead.
+  references: [],
 };
 
 // The "Start with a sample" flow loads Roni's full CV example.
@@ -575,8 +576,8 @@ export const SAMPLE_DATA = RONI_CV_DATA;
 
 export const TIPS = [
   {
-    title: "One page is enough for freshers",
-    text: "If you are a fresher, keep your CV to one page. Recruiters spend only a few seconds on the first look.",
+    title: "Resume: 1 page. CV: 2 to 4 pages",
+    text: "A Resume must fit on exactly one page. A CV is longer — 2 to 4 pages. Check the page count above your preview before you download.",
   },
   {
     title: "Never lie about skills or jobs",
@@ -602,7 +603,7 @@ export const TIPS = [
 
 export const CHECKLIST = [
   "My name, phone and email are correct",
-  "My CV fits on one page (two at most)",
+  "My document has the right number of pages — Resume: 1 page, CV: 2 to 4 pages",
   "No spelling or grammar mistakes",
   "Skills match the job I am applying for",
   "Education and dates are in the right order",

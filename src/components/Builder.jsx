@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
-import html2pdf from "html2pdf.js";
+import html2canvas from "html2canvas";
+import { jsPDF } from "jspdf";
 import { db } from "../firebase";
 import { TEMPLATES, emptyData, SAMPLE_DATA, RONI_CV_DATA, RONI_RESUME_DATA, sampleForTemplate, cloneData, strengthScore, fileNameFor, CHECKLIST } from "../data";
+import { pageStatus, pageLabel, MAX_PAGES } from "../pagination";
 import Preview from "./Preview";
 
 const STEPS = [
@@ -85,6 +87,15 @@ export default function Builder({ user }) {
   const template = TEMPLATES.find((t) => t.id === templateId) || TEMPLATES[0];
   const accent = color || template.accent;
   const strength = useMemo(() => strengthScore(data), [data]);
+
+  // Page rule (Maisha): a Resume is exactly 1 page, a CV is 2 to 4 pages.
+  // The preview measures the real page count and reports it here.
+  const maxPages = MAX_PAGES[docType] || 4;
+  const [pageInfo, setPageInfo] = useState({ total: 1, shown: 1 });
+  const status = pageStatus(docType, pageInfo.total);
+  const overLimit = status === "over";
+  // A 1-page CV is only worth mentioning once there is real content.
+  const underMin = status === "under" && !!data.personal.fullName;
 
   // Is the form still blank, or still exactly one of the example contents?
   // In those cases picking a template can safely load its example content.
@@ -220,20 +231,47 @@ export default function Builder({ user }) {
   const downloadPdf = async () => {
     const el = sheetRef.current;
     if (!el) return;
+    // Never silently produce a PDF with the wrong number of pages.
+    if (overLimit) {
+      setError(
+        docType === "Resume"
+          ? `Your resume is ${pageInfo.total} pages long. A resume must fit on 1 page — please shorten your summary, skills or experience, then download again.`
+          : `Your CV is ${pageInfo.total} pages long. A CV must be 4 pages or less — please shorten it, then download again.`
+      );
+      return;
+    }
     setDownloading(true);
     try {
-      const opt = {
-        margin: 0,
-        filename: fileNameFor(data, docType),
-        image: { type: "jpeg", quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
-        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        pagebreak: { mode: "css" },
-      };
-      await html2pdf().set(opt).from(el).save();
+      // The preview shows the pages with a gap between them and scaled
+      // down to fit the column; for the PDF, drop the scale and the gap
+      // so the pages join exactly and the PDF has the same page count
+      // as the preview. The pages are each exactly one A4 page tall.
+      el.classList.add("exporting");
+      await new Promise((r) => setTimeout(r, 60));
+      const canvas = await html2canvas(el, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#ffffff",
+      });
+      // The PDF has exactly as many pages as the preview shows
+      // (pageInfo.shown) — no more, no less. The whole image is placed
+      // once per page, shifted up by one page each time. (html2pdf.js
+      // worked the page count out from the image height, and a fraction
+      // of a millimetre of rounding made it add one extra blank page.)
+      const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+      const imgWidth = 210;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      const imgData = canvas.toDataURL("image/jpeg", 0.98);
+      const pages = Math.max(1, pageInfo.shown);
+      for (let i = 0; i < pages; i++) {
+        if (i > 0) pdf.addPage();
+        pdf.addImage(imgData, "JPEG", 0, -i * 297, imgWidth, imgHeight);
+      }
+      pdf.save(fileNameFor(data, docType));
     } catch (e) {
       setError("PDF download failed. " + e.message);
     } finally {
+      el.classList.remove("exporting");
       setDownloading(false);
     }
   };
@@ -575,15 +613,31 @@ export default function Builder({ user }) {
         <div className="preview-wrap">
           <div style={{ display: "flex", gap: "0.6rem", alignItems: "center", flexWrap: "wrap", marginBottom: "0.8rem" }}>
             <strong>Live preview — {docType} (A4)</strong>
+            <span className={`page-count ${overLimit ? "over" : ""}`}>{pageLabel(docType, pageInfo.total)}</span>
             <span className="save-status">{saveStatus}</span>
             <span style={{ marginLeft: "auto", display: "flex", gap: "0.5rem" }}>
               <button className="btn ghost small" onClick={saveNow}>Save</button>
-              <button className="btn small" onClick={downloadPdf} disabled={downloading}>
+              <button className="btn small" onClick={downloadPdf} disabled={downloading || overLimit}>
                 {downloading ? "Making PDF…" : "Download PDF"}
               </button>
             </span>
           </div>
-          <Preview ref={sheetRef} data={data} template={template} color={accent} docType={docType} />
+          {overLimit && docType === "Resume" && (
+            <div className="error-box" style={{ marginTop: 0 }}>
+              Your resume is {pageInfo.total} pages long. A resume must fit on 1 page — please shorten your summary, skills or experience, then download again.
+            </div>
+          )}
+          {overLimit && docType === "CV" && (
+            <div className="error-box" style={{ marginTop: 0 }}>
+              Your CV is {pageInfo.total} pages long. A CV must be 4 pages or less — please shorten it, then download again.
+            </div>
+          )}
+          {underMin && (
+            <div className="warn-box" style={{ marginTop: 0 }}>
+              Your CV is only 1 page. A CV is 2 to 4 pages — add more experience, projects or skills to show your full story.
+            </div>
+          )}
+          <Preview ref={sheetRef} data={data} template={template} color={accent} docType={docType} maxPages={maxPages} onPageCount={setPageInfo} />
           <p style={{ color: "var(--muted)", fontSize: "0.85rem", textAlign: "center" }}>
             The file will be named {fileNameFor(data, docType)}
           </p>

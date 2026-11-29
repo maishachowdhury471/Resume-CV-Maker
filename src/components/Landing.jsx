@@ -77,8 +77,8 @@ export default function Landing({ user }) {
               <h3>You need a {result.pick}!</h3>
               <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>
                 {result.pick === "CV"
-                  ? "A CV shows your full story — education, skills, projects and everything you have done. It is the right choice for government jobs, teaching and academic roles."
-                  : "A Resume is short and sharp — one page that shows only what matters for this job. It is the right choice for your first job, internships and company jobs."}
+                  ? "A CV shows your full story — education, skills, projects and everything you have done. It is the right choice for government jobs, teaching and academic roles. A CV is 2 to 4 pages."
+                  : "A Resume is short and sharp — exactly one page that shows only what matters for this job. It is the right choice for your first job, internships and company jobs."}
               </p>
               <button className="btn" onClick={() => navigate(`/builder?type=${result.pick}&template=${result.tpl}`)}>
                 Build my {result.pick} with the matching template →
@@ -106,7 +106,7 @@ export default function Landing({ user }) {
           <div className="cv-col">
             <h3>📄 CV — Curriculum Vitae</h3>
             <ul>
-              <li>Long and detailed — 2 or more pages is normal</li>
+              <li>Long and detailed — 2 to 4 pages</li>
               <li>Shows everything: all education, jobs, research, awards</li>
               <li>Best for: government jobs, teaching, research, jobs abroad</li>
               <li>Grows with your career — you keep adding to it</li>
@@ -115,7 +115,7 @@ export default function Landing({ user }) {
           <div className="res-col">
             <h3>📝 Resume</h3>
             <ul>
-              <li>Short and focused — usually just 1 page</li>
+              <li>Short and focused — exactly 1 page</li>
               <li>Shows only what matters for this one job</li>
               <li>Best for: your first job, internships, company jobs</li>
               <li>Changes for every job you apply to</li>
@@ -124,7 +124,8 @@ export default function Landing({ user }) {
         </div>
         <p className="sub" style={{ marginTop: "1.2rem" }}>
           <strong>Simple rule:</strong> applying for your first job or a company job? Use a Resume.
-          Applying for a government job, teaching or research? Use a CV. Not sure? Take the helper above.
+          Applying for a government job, teaching or research? Use a CV. A Resume is exactly 1 page.
+          A CV is 2 to 4 pages. Not sure? Take the helper above.
         </p>
       </section>
 

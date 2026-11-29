@@ -23,7 +23,10 @@ and who get rejected from jobs because of it.
 - **Step-by-step builder (Steps 1–8)** — every field has an example, so a
   first-timer knows exactly what to write.
 - **Live A4 preview** that updates as you type, plus a **CV Strength meter**
-  (0–100) with tips.
+  (0–100) with tips. The preview is paginated into real A4 pages, and the
+  page count is shown next to it: **a Resume is exactly 1 page, a CV is
+  2 to 4 pages**. If the content would be longer, the builder warns in plain
+  English and the PDF download stays off until it is shortened.
 - **6 mistakes that get CVs rejected** + a **pre-send checklist**.
 - **One-click PDF download**, named after the user (e.g. `Ayesha-Rahman-CV.pdf`).
 - **Google Sign-In** — every user gets their **own dashboard** with only their

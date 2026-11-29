@@ -152,6 +152,9 @@ label .hint { display: block; font-weight: 400; color: var(--muted); font-size: 
 
 /* Builder layout */
 .builder { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start; padding: 1.5rem 0 3rem; }
+/* Let grid items shrink below their content (the step pills row is wide)
+   — without this the builder overflows on phones. */
+.builder > * { min-width: 0; }
 .builder-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.4rem; box-shadow: var(--shadow); }
 .steps { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .step-dot { border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 999px; padding: 0.35rem 0.75rem; font-size: 0.82rem; font-weight: 700; }
@@ -173,17 +176,40 @@ label .hint { display: block; font-weight: 400; color: var(--muted); font-size: 
 .meter-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f59e0b, #22c55e); transition: width 0.5s; }
 .meter-tips { font-size: 0.88rem; color: var(--muted); line-height: 1.7; margin-top: 0.5rem; }
 
-/* Preview / A4 sheet — always clean white for print and PDF */
+/* Preview / A4 sheet — always clean white for print and PDF.
+   One .sheet is one A4 page. The sheet is ALWAYS laid out at a fixed
+   A4 width (794px = 210mm at 96dpi) with a fixed base font size, and
+   scaled down with a transform to fit the preview column — so the
+   page count is the same on every screen (see Preview.jsx). The pages
+   live in .pdf-pages; on screen they have a gap between them, while
+   the PDF is made from the same pages joined with no gap and no scale
+   (see .exporting). */
 .preview-wrap { position: sticky; top: 84px; }
+.sheet-scale { width: 100%; overflow: hidden; }
+.pdf-pages { display: flex; flex-direction: column; gap: 1.2rem; width: 794px; transform-origin: top left; }
+.pdf-pages.exporting { gap: 0; transform: none !important; }
+.pdf-pages.exporting .sheet { box-shadow: none; border-radius: 0; }
 .sheet {
   background: #ffffff; color: #111827;
-  width: 100%; aspect-ratio: 210 / 297;
+  width: 794px; aspect-ratio: 210 / 297;
   overflow: hidden; border-radius: 6px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
-  font-size: clamp(7px, 0.85vw, 11px);
+  font-size: 15.4px;
   line-height: 1.45;
   padding: 4.5%;
+  display: flex; flex-direction: column;
 }
+/* One page in the PDF. The pages are split by measuring the content
+   in JavaScript (src/pagination.js), not by CSS page breaks — the PDF
+   is sliced by height, so no break rules are needed here. */
+.page-sheet {}
+/* The visible window of one page: the flow inside is translated up by
+   the page's start offset, so each window shows exactly one page. */
+.page-clip { flex: 1; min-height: 0; overflow: hidden; }
+.page-flow { position: relative; }
+/* Page count next to the preview heading, and the too-long warning. */
+.page-count { font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+.page-count.over { color: var(--danger); }
 .sheet h1 { font-size: 2.1em; margin: 0; line-height: 1.1; }
 .sheet h2 { font-size: 1.15em; text-transform: uppercase; letter-spacing: 0.08em; margin: 1.1em 0 0.4em; padding-bottom: 0.25em; border-bottom: 2px solid; }
 .sheet h3 { font-size: 1.05em; margin: 0.6em 0 0.1em; }
@@ -219,6 +245,8 @@ table.tbl th { color: var(--muted); }
 
 /* Toast / notice */
 .notice { background: var(--accent-soft); border: 1px solid var(--accent); color: var(--text); border-radius: 12px; padding: 0.9rem 1.1rem; margin: 1rem 0; line-height: 1.6; }
+.warn-box { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; border-radius: 12px; padding: 0.9rem 1.1rem; margin: 1rem 0; line-height: 1.6; }
+[data-theme="dark"] .warn-box { background: #451a03; border-color: #b45309; color: #fde68a; }
 .error-box { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; border-radius: 12px; padding: 0.9rem 1.1rem; margin: 1rem 0; }
 [data-theme="dark"] .error-box { background: #450a0a; color: #fecaca; }
 
@@ -290,7 +318,7 @@ img { max-width: 100%; }
   .step-nav { gap: 0.6rem; }
   .step-nav .btn { flex: 1; padding: 0.75rem 0.8rem; font-size: 0.92rem; }
   .preview-wrap .btn.small { padding: 0.45rem 0.8rem; }
-  .sheet { font-size: 8px; border-radius: 4px; }
+  .sheet { border-radius: 4px; }
   .stat-grid { grid-template-columns: repeat(2, 1fr); gap: 0.7rem; }
   .stat { padding: 0.9rem 0.6rem; }
   .stat .v { font-size: 1.45rem; }
@@ -314,7 +342,6 @@ img { max-width: 100%; }
   .nav a { font-size: 0.82rem; }
   .logo span { font-size: 0.95rem; }
   .tpl-mini { height: 118px; }
-  .sheet { font-size: 7.5px; }
   input, textarea, select { font-size: 1rem; padding: 0.7rem 0.8rem; }
   .builder-panel { padding: 1rem 0.9rem; }
   .card { padding: 1rem 0.95rem; }
