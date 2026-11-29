@@ -4,7 +4,7 @@ import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firest
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
 import { db } from "../firebase";
-import { TEMPLATES, emptyData, SAMPLE_DATA, RONI_CV_DATA, RONI_RESUME_DATA, sampleForTemplate, cloneData, strengthScore, fileNameFor, CHECKLIST } from "../data";
+import { TEMPLATES, TEMPLATE_COLOURS, emptyData, SAMPLE_DATA, RONI_CV_DATA, RONI_RESUME_DATA, sampleForTemplate, cloneData, strengthScore, fileNameFor, CHECKLIST } from "../data";
 import { pageStatus, pageLabel, MAX_PAGES } from "../pagination";
 import Preview from "./Preview";
 
@@ -356,21 +356,24 @@ export default function Builder({ user }) {
               </div>
             )}
             <label>
-              Template colour
-              <span className="hint">Pick a colour for headings and accents.</span>
+              Template colour — 20 colours
+              <span className="hint">Pick any of the 20 colours for headings and accents. Works with every template.</span>
             </label>
             <div className="swatches">
-              {template.colors.map((c) => (
+              {TEMPLATE_COLOURS.map((c) => (
                 <button
-                  key={c}
-                  className={`swatch ${accent === c ? "selected" : ""}`}
-                  style={{ background: c }}
-                  onClick={() => setColor(c)}
-                  aria-label={`Colour ${c}`}
-                  title={c}
+                  key={c.hex}
+                  className={`swatch ${accent === c.hex ? "selected" : ""}`}
+                  style={{ background: c.hex }}
+                  onClick={() => setColor(c.hex)}
+                  aria-label={`Colour ${c.name} ${c.hex}`}
+                  title={`${c.name} (${c.hex})`}
                 />
               ))}
             </div>
+            <p style={{ color: "var(--muted)", fontSize: "0.85rem", marginTop: "0.4rem" }}>
+              Selected colour: {(TEMPLATE_COLOURS.find((c) => c.hex === accent) || {}).name || "Template colour"}
+            </p>
 
             <div className="meter">
               <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700 }}>

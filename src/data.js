@@ -5,6 +5,32 @@
 // (real data, text only, no photo). Resume templates use the condensed
 // 1-page version of the same CV.
 
+// The 20 template colours — one distinct accent colour per template, in
+// template order. The builder colour picker offers all 20 for any template,
+// so a user can recolour any template with any of these colours.
+export const TEMPLATE_COLOURS = [
+  { name: "Deep Green", hex: "#2e4d0e" },
+  { name: "Royal Blue", hex: "#2563eb" },
+  { name: "Ink Navy", hex: "#111827" },
+  { name: "Bronze Brown", hex: "#78350f" },
+  { name: "Slate Black", hex: "#0f172a" },
+  { name: "Violet", hex: "#7c3aed" },
+  { name: "Teal", hex: "#0f766e" },
+  { name: "Crimson", hex: "#7f1d1d" },
+  { name: "Sky Blue", hex: "#0369a1" },
+  { name: "Forest Green", hex: "#065f46" },
+  { name: "Bright Sky", hex: "#0ea5e9" },
+  { name: "Classic Navy", hex: "#1e3a5f" },
+  { name: "Deep Plum", hex: "#3b0764" },
+  { name: "Dark Teal", hex: "#134e4a" },
+  { name: "Slate Grey", hex: "#475569" },
+  { name: "Pink", hex: "#db2777" },
+  { name: "Indigo", hex: "#4338ca" },
+  { name: "Amber", hex: "#b45309" },
+  { name: "Emerald", hex: "#059669" },
+  { name: "Slate", hex: "#334155" },
+];
+
 export const TEMPLATES = [
   // ---------- CV templates (10) — full CV example ----------
   {
@@ -156,8 +182,8 @@ export const TEMPLATES = [
     tag: "RESUME",
     fresher: false,
     desc: "Short, sharp and modern. One page that shows only what matters for this job.",
-    colors: ["#2563eb", "#0ea5e9", "#059669", "#7c3aed", "#db2777", "#ea580c"],
-    accent: "#2563eb",
+    colors: ["#0ea5e9", "#2563eb", "#059669", "#7c3aed", "#db2777", "#ea580c"],
+    accent: "#0ea5e9",
     layout: "modern",
     font: "sans",
     header: "left",
@@ -184,8 +210,8 @@ export const TEMPLATES = [
     tag: "RESUME",
     fresher: false,
     desc: "Bold sidebar, strong first impression. For experienced applicants who want to stand out.",
-    colors: ["#111827", "#1d4ed8", "#b45309", "#be123c", "#0f766e", "#6d28d9"],
-    accent: "#111827",
+    colors: ["#3b0764", "#1d4ed8", "#b45309", "#be123c", "#0f766e", "#6d28d9"],
+    accent: "#3b0764",
     layout: "sidebar",
     font: "sans",
     header: "banner",

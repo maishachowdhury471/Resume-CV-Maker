@@ -19,7 +19,9 @@ and who get rejected from jobs because of it.
   word to make it yours. CV templates use a real software engineer CV
   (Md. Nabinur Islam Roni's updated CV) as the example; Resume templates use
   its condensed 1-page version. Each template has its own design (colours,
-  fonts, header and heading style).
+  fonts, header and heading style) and its own accent colour — 20 template
+  colours in total. The builder's colour picker offers all 20 colours, so
+  any template can be recoloured with any of the 20 colours.
 - **Step-by-step builder (Steps 1–8)** — every field has an example, so a
   first-timer knows exactly what to write.
 - **Live A4 preview** that updates as you type, plus a **CV Strength meter**
