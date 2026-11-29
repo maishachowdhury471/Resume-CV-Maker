@@ -16,7 +16,7 @@ function fmtTime(ts) {
   }
 }
 
-export default function Dashboard({ user, signIn }) {
+export default function Dashboard({ user }) {
   const navigate = useNavigate();
   const [docs, setDocs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -75,7 +75,7 @@ export default function Dashboard({ user, signIn }) {
       <div className="container section" style={{ textAlign: "center" }}>
         <h2>Your dashboard</h2>
         <p style={{ color: "var(--muted)" }}>Sign in with Google to see your saved CVs and resumes.</p>
-        <button className="btn" onClick={signIn}>Sign in with Google</button>
+        <Link className="btn" to="/login">Sign in with Google</Link>
         <p style={{ marginTop: "1rem" }}>
           <Link to="/builder?sample=1">Or try the builder without signing in →</Link>
         </p>

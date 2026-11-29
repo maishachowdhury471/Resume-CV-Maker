@@ -30,8 +30,8 @@ and who get rejected from jobs because of it.
   users, total CVs, CVs per template, users list, recent CVs.
 - **Light / Dark mode**, premium modern look with smooth animations and light
   3D tilt, fully responsive (phone, tablet, laptop, desktop, no sideways scroll).
-- Full site in English. Footer: Maisha — maishachowdhury471@gmail.com, and
-  "Developed by Nabinur Islam Roni".
+- Full site in English. Footer: only "Developed by Nabinur Islam Roni".
+- **Dedicated login page** at `/login` — Google Sign In only, one big button.
 
 ## Tech
 

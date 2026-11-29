@@ -42,7 +42,7 @@ function Field({ label, hint, placeholder, value, onChange, type = "text", texta
   );
 }
 
-export default function Builder({ user, signIn }) {
+export default function Builder({ user }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const docId = params.get("id");
@@ -482,7 +482,7 @@ export default function Builder({ user, signIn }) {
               <div className="notice">
                 You are trying the builder as a guest. Your work is saved only on this device.
                 <br />
-                <button className="btn small" style={{ marginTop: "0.6rem" }} onClick={signIn}>Sign in with Google to save</button>
+                <button className="btn small" style={{ marginTop: "0.6rem" }} onClick={() => navigate("/login")}>Sign in with Google to save</button>
               </div>
             )}
           </div>

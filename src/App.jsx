@@ -12,8 +12,9 @@ import { auth, db, googleProvider, SUPERADMIN_EMAIL } from "./firebase";
 import Landing from "./components/Landing";
 import Builder from "./components/Builder";
 import Dashboard, { Superadmin } from "./components/Dashboard";
+import Login from "./components/Login";
 
-function Header({ user, theme, toggleTheme, signIn }) {
+function Header({ user, theme, toggleTheme }) {
   return (
     <header className="header">
       <div className="header-inner">
@@ -38,7 +39,7 @@ function Header({ user, theme, toggleTheme, signIn }) {
               <button className="btn ghost small" onClick={() => signOut(auth)}>Sign out</button>
             </>
           ) : (
-            <button className="btn small" onClick={signIn}>Sign in with Google</button>
+            <Link className="btn small" to="/login">Sign in with Google</Link>
           )}
         </nav>
       </div>
@@ -49,7 +50,6 @@ function Header({ user, theme, toggleTheme, signIn }) {
 function Footer() {
   return (
     <footer className="footer">
-      <div><strong>Maisha</strong> — maishachowdhury471@gmail.com</div>
       <div>Developed by Nabinur Islam Roni</div>
     </footer>
   );
@@ -117,7 +117,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <Header user={user} theme={theme} toggleTheme={toggleTheme} signIn={signIn} />
+      <Header user={user} theme={theme} toggleTheme={toggleTheme} />
       {authError && (
         <div className="container"><div className="error-box">{authError}</div></div>
       )}
@@ -126,8 +126,9 @@ export default function App() {
       ) : (
         <Routes>
           <Route path="/" element={<Landing user={user} />} />
-          <Route path="/builder" element={<Builder user={user} signIn={signIn} />} />
-          <Route path="/dashboard" element={<Dashboard user={user} signIn={signIn} />} />
+          <Route path="/login" element={<Login user={user} signIn={signIn} authError={authError} />} />
+          <Route path="/builder" element={<Builder user={user} />} />
+          <Route path="/dashboard" element={<Dashboard user={user} />} />
           <Route path="/superadmin" element={<Superadmin user={user} />} />
           <Route path="*" element={<Landing user={user} />} />
         </Routes>
