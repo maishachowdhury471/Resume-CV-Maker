@@ -48,7 +48,10 @@ export default function Builder({ user }) {
   const docId = params.get("id");
   // Opening from the home page / helper with ?template= loads that template
   // together with its example content, so the user can edit it right away.
-  const initialTemplate = TEMPLATES.find((t) => t.id === params.get("template")) || TEMPLATES[0];
+  const paramTemplate = TEMPLATES.find((t) => t.id === params.get("template"));
+  const initialTemplate =
+    paramTemplate ||
+    (params.get("type") === "Resume" ? TEMPLATES.find((t) => t.kind === "Resume") : TEMPLATES[0]);
   const [data, setData] = useState(() => {
     if (params.get("sample") === "1") return cloneData(RONI_CV_DATA);
     const t = TEMPLATES.find((x) => x.id === params.get("template"));
