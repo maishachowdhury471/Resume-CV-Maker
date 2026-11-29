@@ -13,6 +13,7 @@ import Landing from "./components/Landing";
 import Builder from "./components/Builder";
 import Dashboard, { Superadmin } from "./components/Dashboard";
 import Login from "./components/Login";
+import Pro from "./components/Pro";
 
 function Header({ user, theme, toggleTheme }) {
   return (
@@ -26,6 +27,7 @@ function Header({ user, theme, toggleTheme }) {
           <Link to="/">Home</Link>
           <Link to="/builder">Builder</Link>
           <Link to="/dashboard">My Dashboard</Link>
+          <Link className="btn small bkash-btn" to="/pro">⭐ Go Pro</Link>
           {user?.email === SUPERADMIN_EMAIL && <Link to="/superadmin">Superadmin</Link>}
           <button className="btn icon" onClick={toggleTheme} aria-label="Toggle dark mode" title="Light / Dark mode">
             {theme === "dark" ? "☀️ Light" : "🌙 Dark"}
@@ -128,6 +130,7 @@ export default function App() {
           <Route path="/" element={<Landing user={user} />} />
           <Route path="/login" element={<Login user={user} signIn={signIn} authError={authError} />} />
           <Route path="/builder" element={<Builder user={user} />} />
+          <Route path="/pro" element={<Pro user={user} />} />
           <Route path="/dashboard" element={<Dashboard user={user} />} />
           <Route path="/superadmin" element={<Superadmin user={user} />} />
           <Route path="*" element={<Landing user={user} />} />

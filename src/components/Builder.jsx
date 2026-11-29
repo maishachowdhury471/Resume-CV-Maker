@@ -5,6 +5,7 @@ import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
 import { db } from "../firebase";
 import { TEMPLATES, TEMPLATE_COLOURS, emptyData, SAMPLE_DATA, RONI_CV_DATA, RONI_RESUME_DATA, sampleForTemplate, cloneData, strengthScore, fileNameFor, CHECKLIST } from "../data";
+import { useProStatus, isFreeTemplate } from "../pro";
 import { pageStatus, pageLabel, MAX_PAGES } from "../pagination";
 import Preview from "./Preview";
 
@@ -81,6 +82,8 @@ export default function Builder({ user }) {
   const [showChecklist, setShowChecklist] = useState(false);
   const [checked, setChecked] = useState({});
   const [showLoadSample, setShowLoadSample] = useState(false);
+  const [proPrompt, setProPrompt] = useState(null); // Pro template the user tried to open
+  const { isPro, loaded: proLoaded } = useProStatus(user);
   const sheetRef = useRef(null);
   const saveTimer = useRef(null);
 
@@ -109,6 +112,13 @@ export default function Builder({ user }) {
   // Resume templates) — unless the user already typed their own content
   // into a new document, which we never wipe without asking.
   const applyTemplate = (t) => {
+    // Pro templates are locked for free users and guests: show the
+    // upgrade prompt instead of loading the template.
+    if (!isFreeTemplate(t.id) && !isPro) {
+      setProPrompt(t);
+      return;
+    }
+    setProPrompt(null);
     setTemplateId(t.id);
     setColor("");
     setDocType(t.kind);
@@ -121,6 +131,27 @@ export default function Builder({ user }) {
       setShowLoadSample(true);
     }
   };
+
+  // A Pro template opened by link (?template=...) while not Pro: fall
+  // back to the first free template of the same kind once we know the
+  // plan, so a locked template can never be used through a link.
+  useEffect(() => {
+    if (!proLoaded || isPro || docId) return;
+    if (isFreeTemplate(templateId)) return;
+    const fallback =
+      TEMPLATES.find((t) => t.kind === template.kind && isFreeTemplate(t.id)) ||
+      TEMPLATES.find((t) => isFreeTemplate(t.id));
+    if (fallback && fallback.id !== templateId) {
+      setTemplateId(fallback.id);
+      setColor("");
+      setDocType(fallback.kind);
+      setData(cloneData(sampleForTemplate(fallback)));
+      setTitle(fallback.kind === "Resume" ? "My Resume" : "My CV");
+      setProPrompt(template);
+    }
+    // Runs once, when the plan is known — not on every template change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [proLoaded]);
 
   // Load an existing doc for editing.
   useEffect(() => {
@@ -231,6 +262,12 @@ export default function Builder({ user }) {
   const downloadPdf = async () => {
     const el = sheetRef.current;
     if (!el) return;
+    // A Pro template cannot be downloaded by a free user or guest.
+    if (!isFreeTemplate(templateId) && !isPro) {
+      setProPrompt(template);
+      setError("This template is Pro. Upgrade to Pro (৳199/month) to download it.");
+      return;
+    }
     // Never silently produce a PDF with the wrong number of pages.
     if (overLimit) {
       setError(
@@ -308,40 +345,56 @@ export default function Builder({ user }) {
               </select>
             </div>
 
-            <h3 style={{ marginTop: "1.2rem" }}>Choose a template — all 20 are free</h3>
+            <h3 style={{ marginTop: "1.2rem" }}>Choose a template — 4 free, 16 Pro</h3>
             <p className="hint" style={{ marginTop: "0.2rem" }}>
+              4 templates are free for everyone. Pro (৳199/month) unlocks all 20.
               Pick any design. The example content loads into the form — edit every word to make it yours.
             </p>
             {["CV", "Resume"].map((kind) => (
               <div key={kind}>
                 <h4 className="tpl-group-title">
-                  {kind} Templates (10) <span className="free-badge">FREE</span>
+                  {kind} Templates (10) <span className="free-badge">2 FREE</span> <span className="pro-badge">8 PRO</span>
                 </h4>
                 <div className="tpl-grid tpl-grid-builder">
-                  {TEMPLATES.filter((t) => t.kind === kind).map((t) => (
+                  {TEMPLATES.filter((t) => t.kind === kind).map((t) => {
+                    const locked = !isFreeTemplate(t.id) && !isPro;
+                    return (
                     <div
                       key={t.id}
-                      className={`tpl-card ${t.id === templateId ? "selected" : ""}`}
-                      onClick={() => applyTemplate(t)}
+                      className={`tpl-card ${t.id === templateId ? "selected" : ""} ${locked ? "locked" : ""}`}
+                      onClick={() => (locked ? setProPrompt(t) : applyTemplate(t))}
                       onMouseMove={tilt}
                       onMouseLeave={untilt}
                       role="button"
                       tabIndex={0}
-                      onKeyDown={(e) => { if (e.key === "Enter") applyTemplate(t); }}
+                      onKeyDown={(e) => { if (e.key === "Enter") { locked ? setProPrompt(t) : applyTemplate(t); } }}
                     >
                       <div className="tpl-mini">
                         <div className="bar" style={{ background: t.accent }} />
                         <div className="lines">
                           <i className="short" /><i /><i className="mid" /><i className="short" />
                         </div>
+                        {locked && <div className="lock-overlay">🔒 Pro</div>}
                       </div>
                       <span className={`tpl-tag ${t.fresher ? "fresher" : ""}`}>{t.tag}</span>
+                      {locked && <span className="pro-badge">PRO</span>}
                       <strong style={{ display: "block", fontSize: "0.9rem" }}>{t.name}</strong>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             ))}
+            {proPrompt && (
+              <div className="notice pro-prompt" style={{ marginTop: "0.8rem" }}>
+                🔒 <strong>{proPrompt.name}</strong> is a Pro template.
+                Upgrade to Pro — ৳199/month — to use all 20 templates.
+                <div style={{ marginTop: "0.6rem", display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
+                  <button className="btn small bkash-btn" onClick={() => navigate("/pro")}>See Pro — ৳199/month</button>
+                  <button className="btn ghost small" onClick={() => setProPrompt(null)}>Not now</button>
+                </div>
+              </div>
+            )}
             {showLoadSample && (
               <div className="notice" style={{ marginTop: "0.8rem" }}>
                 Template design changed — your own content is kept.

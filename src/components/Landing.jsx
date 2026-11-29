@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { TEMPLATES, TIPS, CHECKLIST, QUIZ_QUESTIONS } from "../data";
+import { isFreeTemplate } from "../pro";
 
 function TemplateMini({ t }) {
   return (
@@ -52,16 +53,17 @@ export default function Landing({ user }) {
         <p>
           Built for university students and freshers who have never made a CV before.
           Answer a few questions, fill in 8 simple steps, and download a beautiful PDF.
-          No payment, no experience needed.
+          4 templates are free — Pro (৳199/month) unlocks all 20.
         </p>
         <div className="hero-cta">
           <button className="btn" onClick={() => navigate("/builder?sample=1")}>Start with a sample →</button>
           <button className="btn ghost" onClick={() => navigate("/builder")}>Start from scratch</button>
         </div>
         <div className="badges">
-          <span className="badge">100% Free</span>
+          <span className="badge">100% Free to try</span>
           <span className="badge">No login needed to try</span>
-          <span className="badge">20 free templates</span>
+          <span className="badge">4 free templates</span>
+          <span className="badge">Pro unlocks all 20</span>
           <span className="badge">PDF download</span>
           <span className="badge">Works on phone &amp; computer</span>
         </div>
@@ -130,18 +132,23 @@ export default function Landing({ user }) {
       </section>
 
       <section className="section container" id="templates">
-        <h2>20 free templates — 10 CV + 10 Resume</h2>
-        <p className="sub">Every template is free and fully editable. Pick a design — the example content loads in, and you edit every word to make it yours. CV templates use a real software engineer CV as the example; Resume templates use its short 1-page version.</p>
+        <h2>20 templates — 4 free, 16 Pro</h2>
+        <p className="sub">4 templates are free and fully editable. Pro (৳199/month, pay with bKash) unlocks all 20. Pick a design — the example content loads in, and you edit every word to make it yours. CV templates use a real software engineer CV as the example; Resume templates use its short 1-page version.</p>
         {["CV", "Resume"].map((kind) => (
           <div key={kind}>
             <h3 className="tpl-group-title" style={{ textAlign: "center" }}>
-              {kind} Templates (10) <span className="free-badge">FREE</span>
+              {kind} Templates (10) <span className="free-badge">2 FREE</span> <span className="pro-badge">8 PRO</span>
             </h3>
             <div className="tpl-grid">
               {TEMPLATES.filter((t) => t.kind === kind).map((t) => (
-                <div key={t.id} className="tpl-card" onMouseMove={tilt} onMouseLeave={untilt} onClick={() => navigate(`/builder?template=${t.id}&type=${t.kind}`)}>
+                <div key={t.id} className={`tpl-card ${isFreeTemplate(t.id) ? "" : "locked"}`} onMouseMove={tilt} onMouseLeave={untilt} onClick={() => navigate(`/builder?template=${t.id}&type=${t.kind}`)}>
                   <TemplateMini t={t} />
                   <span className={`tpl-tag ${t.fresher ? "fresher" : ""}`}>{t.tag}</span>
+                  {isFreeTemplate(t.id) ? (
+                    <span className="free-badge">FREE</span>
+                  ) : (
+                    <span className="pro-badge">🔒 PRO</span>
+                  )}
                   <h3>{t.name}</h3>
                   <p>{t.desc}</p>
                   <div className="swatches">
@@ -160,12 +167,23 @@ export default function Landing({ user }) {
         <h2>How it works</h2>
         <p className="sub">From blank page to a ready PDF in 4 easy steps.</p>
         <div className="grid-3">
-          <div className="card"><div className="num">1️⃣</div><h3>Pick a template</h3><p>Choose one of 20 free designs and a colour you like. CV or Resume — your choice.</p></div>
+          <div className="card"><div className="num">1️⃣</div><h3>Pick a template</h3><p>Choose one of 4 free designs, or go Pro to unlock all 20 — and pick a colour you like. CV or Resume — your choice.</p></div>
           <div className="card"><div className="num">2️⃣</div><h3>Fill in 8 simple steps</h3><p>Every field has an example, so you always know what to write. Add education, skills and projects.</p></div>
           <div className="card"><div className="num">3️⃣</div><h3>Watch it grow live</h3><p>Your A4 preview updates as you type, with a CV Strength meter that tells you what is missing.</p></div>
           <div className="card"><div className="num">4️⃣</div><h3>Download the PDF</h3><p>One click downloads a clean PDF named after you — ready to send to any employer.</p></div>
           <div className="card"><div className="num">💾</div><h3>Save &amp; come back</h3><p>Sign in with Google and your CVs are saved in your own dashboard. Edit, duplicate or delete anytime.</p></div>
           <div className="card"><div className="num">✅</div><h3>Check before sending</h3><p>Use the pre-send checklist so no spelling mistake or missing phone number slips through.</p></div>
+        </div>
+      </section>
+
+      <section className="section container">
+        <div className="card pro-banner fade-up" style={{ textAlign: "center" }}>
+          <h2 style={{ marginTop: 0 }}>⭐ Go Pro — ৳199 / month</h2>
+          <p className="sub" style={{ marginBottom: "1.2rem" }}>
+            4 templates are free. Pro unlocks all 20 templates and all 20 colours for 1 month.
+            Pay with bKash Send Money — no card needed.
+          </p>
+          <button className="btn bkash-btn" onClick={() => navigate("/pro")}>See Pro &amp; pay with bKash →</button>
         </div>
       </section>
 

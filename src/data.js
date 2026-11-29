@@ -1,6 +1,8 @@
 // Templates, sample data, tips and checklist — all in English.
-// 20 FREE templates: 10 for CV + 10 for Resume. Every template is fully
-// editable — picking one loads its example content into the builder form.
+// 20 templates: 10 for CV + 10 for Resume. 4 are free (Classic Green,
+// Modern Blue, Resume Modern, Resume Classic); the other 16 are Pro
+// (see src/pro.js). Every template is fully editable — picking one loads
+// its example content into the builder form.
 // CV templates use Md. Nabinur Islam Roni's updated CV as the example
 // (real data, text only, no photo). Resume templates use the condensed
 // 1-page version of the same CV.

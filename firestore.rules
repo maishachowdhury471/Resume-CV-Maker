@@ -13,10 +13,29 @@ service cloud.firestore {
     }
 
     // User profiles: each user can read/write ONLY their own doc.
-    // Superadmin can read all user docs, but cannot write others' docs.
+    // Superadmin can read all user docs. Superadmin can also update
+    // ONLY the Pro fields (proUntil, isPro) of any user — that is how
+    // a bKash payment approval turns a user Pro. Nothing else about
+    // another user's profile can be changed by the superadmin.
     match /users/{uid} {
       allow read: if isOwner(uid) || isSuperadmin();
       allow create, update: if isOwner(uid);
+      allow update: if isSuperadmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['proUntil', 'isPro']);
+      allow delete: if false;
+    }
+
+    // bKash payment requests (manual Pro approval): a signed-in user
+    // can create their own request (amount must be 199 BDT, status
+    // starts as pending) and read only their own requests. The
+    // superadmin can read all requests and approve / reject them.
+    match /payments/{payId} {
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.amount == 199;
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isSuperadmin());
+      allow update: if isSuperadmin();
       allow delete: if false;
     }
 

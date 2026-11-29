@@ -6,7 +6,7 @@ and who get rejected from jobs because of it.
 
 **Live site:** https://resume-cv-maker-bd.web.app
 **Firebase project:** `resume-cv-maker-bd` (Firestore in `asia-south1`, Hosting, Google Auth)
-**100% free — no payment, no paywall.**
+**Free to try — 4 templates free. Pro (৳199/month, manual bKash) unlocks all 20.**
 
 ## What it does
 
@@ -14,7 +14,9 @@ and who get rejected from jobs because of it.
   Resume and pick the right template.
 - **CV vs Resume explained** in simple English: what is different, when to use
   which one.
-- **20 free templates** — 10 for CV + 10 for Resume, all fully editable.
+- **20 templates** — 10 for CV + 10 for Resume, all fully editable.
+  4 are free (Classic Green, Modern Blue, Resume Modern, Resume Classic);
+  the other 16 are Pro (৳199/month, manual bKash — see "Pro package" below).
   Picking a template loads its example content into the builder — edit every
   word to make it yours. CV templates use a real software engineer CV
   (Md. Nabinur Islam Roni's updated CV) as the example; Resume templates use
@@ -40,6 +42,17 @@ and who get rejected from jobs because of it.
   3D tilt, fully responsive (phone, tablet, laptop, desktop, no sideways scroll).
 - Full site in English. Footer: only "Developed by Nabinur Islam Roni".
 - **Dedicated login page** at `/login` — Google Sign In only, one big button.
+
+## Pro package (manual bKash)
+
+- **Free:** 4 templates (Classic Green, Modern Blue, Resume Modern, Resume Classic).
+- **Pro — ৳199/month:** all 20 templates + all 20 colours, for 30 days from approval.
+- Payment is manual: the user sends ৳199 with bKash Send Money to
+  `01727687830`, enters the TrxID + sender number on `/pro`, and the
+  superadmin approves it in the Superadmin page (Payments section). Approving
+  sets `proUntil` (+30 days) on the user's profile. No bKash PIN or password
+  is ever asked for; no auto-renew. Payment requests live in the `payments`
+  collection (see `firestore.rules`).
 
 ## Tech
 
@@ -72,8 +85,12 @@ Live URL after deploy: https://resume-cv-maker-bd.web.app
 
 See `firestore.rules` — users can read/write only their own `users/{uid}` doc
 and only `cvs` documents where `ownerUid` is their own uid. The superadmin
-(`maishachowdhury471@gmail.com`) can **read** all users and CVs for management
-but cannot write anyone else's data. Everything else is denied.
+(`maishachowdhury471@gmail.com`) can **read** all users and CVs for management.
+The superadmin can also update **only** the `proUntil` / `isPro` fields of a
+user (that is how a bKash approval turns a user Pro). Payment requests in
+`payments` can be created by their own owner (amount 199, status pending),
+read by their owner or the superadmin, and updated only by the superadmin.
+Everything else is denied.
 
 ## Firebase config
 

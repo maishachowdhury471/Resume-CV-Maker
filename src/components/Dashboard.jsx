@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   collection, query, where, orderBy, getDocs, deleteDoc, doc,
-  setDoc, serverTimestamp, getCountFromServer,
+  setDoc, updateDoc, serverTimestamp, Timestamp, getCountFromServer,
 } from "firebase/firestore";
 import { db, SUPERADMIN_EMAIL } from "../firebase";
 import { TEMPLATES } from "../data";
+import { useProStatus, formatProUntil } from "../pro";
 
 function fmtTime(ts) {
   if (!ts) return "—";
@@ -22,8 +23,27 @@ export default function Dashboard({ user }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [myPayments, setMyPayments] = useState([]);
+  const { profile, isPro } = useProStatus(user);
 
   const isSuperadmin = user?.email === SUPERADMIN_EMAIL;
+
+  useEffect(() => {
+    if (!user) { setMyPayments([]); return; }
+    (async () => {
+      try {
+        const snap = await getDocs(query(
+          collection(db, "payments"),
+          where("userId", "==", user.uid),
+          orderBy("createdAt", "desc")
+        ));
+        setMyPayments(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      } catch (e) {
+        // The payments index may still be building — the plan card still works.
+        console.warn("Could not load my payments:", e.message);
+      }
+    })();
+  }, [user]);
 
   useEffect(() => {
     if (!user) { setLoading(false); return; }
@@ -89,6 +109,20 @@ export default function Dashboard({ user }) {
       <p className="sub" style={{ textAlign: "left", margin: "0 0 1.5rem" }}>
         Signed in as {user.displayName || user.email}. Only you can see these documents.
       </p>
+      <div className={`card plan-card ${isPro ? "pro" : ""}`} style={{ marginBottom: "1.5rem" }}>
+        {isPro ? (
+          <>
+            <h3 style={{ margin: 0 }}>⭐ Pro — active until {formatProUntil(profile)}</h3>
+            <p style={{ margin: "0.4rem 0 0" }}>You can use all 20 templates and all 20 colours.</p>
+          </>
+        ) : (
+          <>
+            <h3 style={{ margin: 0 }}>Free plan — 4 templates</h3>
+            <p style={{ margin: "0.4rem 0 0.8rem" }}>Upgrade to Pro (৳199/month) to unlock all 20 templates.</p>
+            <button className="btn small bkash-btn" onClick={() => navigate("/pro")}>Upgrade to Pro — ৳199/month</button>
+          </>
+        )}
+      </div>
       {error && <div className="error-box">{error}</div>}
       <div style={{ marginBottom: "1.5rem", display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
         <button className="btn" onClick={() => navigate("/builder")}>+ Create new CV</button>
@@ -131,6 +165,27 @@ export default function Dashboard({ user }) {
           ))}
         </div>
       )}
+      {myPayments.length > 0 && (
+        <div className="card" style={{ marginTop: "1.5rem", overflowX: "auto" }}>
+          <h3>My payment requests</h3>
+          <table className="tbl">
+            <thead><tr><th>Date</th><th>Amount</th><th>TrxID</th><th>Status</th></tr></thead>
+            <tbody>
+              {myPayments.map((p) => (
+                <tr key={p.id}>
+                  <td>{fmtTime(p.createdAt)}</td>
+                  <td>৳{p.amount}</td>
+                  <td>{p.trxId}</td>
+                  <td><span className={`status-chip ${p.status}`}>{p.status}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
+            A pending request becomes Pro once it is approved.
+          </p>
+        </div>
+      )}
     </div>
   );
 }
@@ -139,8 +194,40 @@ export function Superadmin({ user }) {
   const [stats, setStats] = useState(null);
   const [users, setUsers] = useState([]);
   const [recent, setRecent] = useState([]);
+  const [payments, setPayments] = useState([]);
+  const [payMsg, setPayMsg] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+
+  const loadPayments = async () => {
+    const pSnap = await getDocs(query(collection(db, "payments"), orderBy("createdAt", "desc")));
+    setPayments(pSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
+  };
+
+  // Approve: the user becomes Pro for 30 days from now.
+  const approvePayment = async (p) => {
+    setPayMsg("");
+    try {
+      const until = Timestamp.fromDate(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000));
+      await updateDoc(doc(db, "users", p.userId), { proUntil: until, isPro: true });
+      await updateDoc(doc(db, "payments", p.id), { status: "approved", decidedAt: serverTimestamp() });
+      setPayMsg(`Approved — ${p.userName || p.userEmail} is Pro until ${until.toDate().toLocaleDateString()}.`);
+      await loadPayments();
+    } catch (e) {
+      setPayMsg("Could not approve. " + e.message);
+    }
+  };
+
+  const rejectPayment = async (p) => {
+    setPayMsg("");
+    try {
+      await updateDoc(doc(db, "payments", p.id), { status: "rejected", decidedAt: serverTimestamp() });
+      setPayMsg(`Rejected — ${p.userName || p.userEmail}'s request.`);
+      await loadPayments();
+    } catch (e) {
+      setPayMsg("Could not reject. " + e.message);
+    }
+  };
 
   useEffect(() => {
     if (!user || user.email !== SUPERADMIN_EMAIL) { setLoading(false); return; }
@@ -161,6 +248,7 @@ export function Superadmin({ user }) {
         setStats({ users: uCount.data().count, cvs: cCount.data().count, perTemplate });
         setUsers(userList);
         setRecent(cvList.slice(0, 20));
+        await loadPayments();
       } catch (e) {
         setError("Could not load superadmin data. " + e.message);
       } finally {
@@ -192,6 +280,8 @@ export function Superadmin({ user }) {
             <div className="stat"><div className="v">{stats.cvs}</div><div className="l">Total CVs / Resumes</div></div>
             <div className="stat"><div className="v">{TEMPLATES.length}</div><div className="l">Templates</div></div>
             <div className="stat"><div className="v">{Object.keys(stats.perTemplate).length}</div><div className="l">Templates in use</div></div>
+            <div className="stat"><div className="v">{payments.filter((p) => p.status === "pending").length}</div><div className="l">Pending payments</div></div>
+            <div className="stat"><div className="v">{users.filter((u) => u.proUntil && u.proUntil.toDate && u.proUntil.toDate() > new Date()).length}</div><div className="l">Pro users now</div></div>
           </div>
           <div className="card" style={{ marginBottom: "1.5rem" }}>
             <h3>CVs per template</h3>
@@ -204,14 +294,50 @@ export function Superadmin({ user }) {
         </>
       )}
       <div className="card" style={{ marginBottom: "1.5rem", overflowX: "auto" }}>
+        <h3>bKash payment requests ({payments.length})</h3>
+        <p style={{ color: "var(--muted)" }}>
+          Check the TrxID in your bKash app first. Approve gives the user Pro for 30 days from now.
+        </p>
+        {payMsg && <div className="notice">{payMsg}</div>}
+        {payments.length === 0 ? (
+          <p>No payment requests yet.</p>
+        ) : (
+          <table className="tbl">
+            <thead><tr><th>Date</th><th>User</th><th>Amount</th><th>TrxID</th><th>Sent from</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              {payments.map((p) => (
+                <tr key={p.id}>
+                  <td>{fmtTime(p.createdAt)}</td>
+                  <td>{p.userName || "—"}<br /><span style={{ color: "var(--muted)" }}>{p.userEmail}</span></td>
+                  <td>৳{p.amount}</td>
+                  <td>{p.trxId}</td>
+                  <td>{p.senderNumber}</td>
+                  <td><span className={`status-chip ${p.status}`}>{p.status}</span></td>
+                  <td>
+                    {p.status === "pending" ? (
+                      <span style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+                        <button className="btn small" onClick={() => approvePayment(p)}>Approve</button>
+                        <button className="btn ghost small" onClick={() => rejectPayment(p)}>Reject</button>
+                      </span>
+                    ) : "—"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+      <div className="card" style={{ marginBottom: "1.5rem", overflowX: "auto" }}>
         <h3>Users ({users.length})</h3>
         <table className="tbl">
-          <thead><tr><th>Name</th><th>Email</th><th>Joined</th><th>Last seen</th></tr></thead>
+          <thead><tr><th>Name</th><th>Email</th><th>Plan</th><th>Joined</th><th>Last seen</th></tr></thead>
           <tbody>
             {users.map((u) => (
               <tr key={u.id}>
                 <td>{u.displayName || "—"}</td>
                 <td>{u.email || "—"}</td>
+                <td>{u.proUntil && u.proUntil.toDate && u.proUntil.toDate() > new Date()
+                  ? `⭐ Pro until ${u.proUntil.toDate().toLocaleDateString()}` : "Free"}</td>
                 <td>{fmtTime(u.createdAt)}</td>
                 <td>{fmtTime(u.lastSeen)}</td>
               </tr>
