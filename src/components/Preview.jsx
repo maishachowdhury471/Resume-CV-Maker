@@ -54,10 +54,12 @@ const Preview = forwardRef(function Preview(
   // Each section is an array of blocks. The section heading lives inside
   // the first block of the section, so a heading can never end up alone
   // at the bottom of a page. Every block carries data-block so the page
-  // breaks can be measured.
+  // breaks can be measured, and data-section so a whole section (heading
+  // + all its items) is treated as one unbreakable unit — a page break
+  // never falls inside a section (see src/pagination.js).
   const summaryBlocks = data.summary
     ? [
-        <section key="summary" data-block>
+        <section key="summary" data-block data-section="summary">
           {section("Summary")}
           <p>{data.summary}</p>
         </section>,
@@ -65,7 +67,7 @@ const Preview = forwardRef(function Preview(
     : [];
 
   const eduBlocks = edu.map((e, i) => (
-    <div key={`edu-${i}`} data-block>
+    <div key={`edu-${i}`} data-block data-section="education">
       {i === 0 && section("Education")}
       <h3>
         {e.degree} {e.field ? `in ${e.field}` : ""}
@@ -83,7 +85,7 @@ const Preview = forwardRef(function Preview(
   const skillsBlocks =
     skills.length > 0
       ? [
-          <section key="skills" data-block>
+          <section key="skills" data-block data-section="skills">
             {section("Skills")}
             <div className="skill-tags">
               {skills.map((s, i) => (
@@ -95,7 +97,7 @@ const Preview = forwardRef(function Preview(
       : [];
 
   const expBlocks = exp.map((e, i) => (
-    <div key={`exp-${i}`} data-block>
+    <div key={`exp-${i}`} data-block data-section="experience">
       {i === 0 && section("Experience")}
       <h3>{e.role}</h3>
       <p>
@@ -115,7 +117,7 @@ const Preview = forwardRef(function Preview(
   ));
 
   const projBlocks = proj.map((x, i) => (
-    <div key={`proj-${i}`} data-block>
+    <div key={`proj-${i}`} data-block data-section="projects">
       {i === 0 && section("Projects")}
       <h3>{x.name}{x.role ? <span className="meta"> — {x.role}</span> : null}</h3>
       {x.link && <p className="meta">{x.link}</p>}
@@ -126,7 +128,7 @@ const Preview = forwardRef(function Preview(
   const certBlocks =
     certs.length > 0
       ? [
-          <section key="certs" data-block>
+          <section key="certs" data-block data-section="certifications">
             {section("Certifications")}
             <ul>
               {certs.map((c, i) => (
@@ -140,7 +142,7 @@ const Preview = forwardRef(function Preview(
   const langBlocks =
     lang.length > 0
       ? [
-          <section key="lang" data-block>
+          <section key="lang" data-block data-section="languages">
             {section("Languages")}
             <p>{lang.map((l) => `${l.name}${l.level ? ` (${l.level})` : ""}`).join("  •  ")}</p>
           </section>,
@@ -150,7 +152,7 @@ const Preview = forwardRef(function Preview(
   const refBlocks =
     refs.length > 0
       ? [
-          <section key="refs" data-block>
+          <section key="refs" data-block data-section="references">
             {section("References")}
             {refs.map((r, i) => (
               <p key={i}>
@@ -164,7 +166,7 @@ const Preview = forwardRef(function Preview(
       : [];
 
   const footerBlock = (
-    <div key="footer" data-block style={{ marginTop: "1.2em", fontSize: "0.85em", color: "#9ca3af", textAlign: "center" }}>
+    <div key="footer" data-block data-section="footer" style={{ marginTop: "1.2em", fontSize: "0.85em", color: "#9ca3af", textAlign: "center" }}>
       {docType} — made with CV &amp; Resume Maker
     </div>
   );
@@ -182,7 +184,7 @@ const Preview = forwardRef(function Preview(
   const headerStyle = template.header || "left";
   const isBanner = headerStyle === "banner" || template.layout === "sidebar";
   const header = (
-    <header data-block style={headerStyle === "center" ? { textAlign: "center" } : undefined}>
+    <header data-block data-section="header" style={headerStyle === "center" ? { textAlign: "center" } : undefined}>
       {p.photo && <img className="photo" src={p.photo} alt="Profile photo" />}
       <h1 style={{ color: template.layout === "sidebar" ? accent : "#111827" }}>
         {p.fullName || "Your Name"}
@@ -203,7 +205,14 @@ const Preview = forwardRef(function Preview(
   const flowContent =
     template.layout === "sidebar" ? (
       <>
-        <div className="side" style={{ marginTop: "1em" }}>
+        {/*
+          paddingTop, NOT marginTop: a top margin here collapses through
+          .page-flow and .page-clip and shifts the whole flow ~15px down
+          inside each sheet's clip, while the page breaks are measured
+          from offsetTop — so the bottom ~11px of a block ending at a
+          break gets cut off. Padding gives the same gap with no collapse.
+        */}
+        <div className="side" style={{ paddingTop: "1em" }}>
           <div className="main">{sectionArrays.slice(0, 3).flat()}</div>
           <div className="rail">{sectionArrays.slice(3).flat()}</div>
         </div>
@@ -224,7 +233,6 @@ const Preview = forwardRef(function Preview(
   const containerRef = useRef(null);
   const wrapperRef = useRef(null);
   const flowRef = useRef(null);
-  const clipRef = useRef(null);
   const lastReported = useRef("");
   const [pageOffsets, setPageOffsets] = useState([0]);
   const [wrapWidth, setWrapWidth] = useState(0);
@@ -245,7 +253,6 @@ const Preview = forwardRef(function Preview(
 
   useLayoutEffect(() => {
     const flow = flowRef.current;
-    const clip = clipRef.current;
     const wrapper = wrapperRef.current;
     const pagesEl = containerRef.current;
     if (!flow || !wrapper || !pagesEl) return;
@@ -257,12 +264,21 @@ const Preview = forwardRef(function Preview(
     const pad = SHEET_PAD * sheetW;
     // One page's content height: the sheet minus its top and bottom
     // padding, less a few pixels of safety so a line never touches the
-    // page edge. Page 1 is shorter when a banner sits above the flow.
+    // page edge. Page 1 is shorter when a banner sits above the flow:
+    // the banner is the sheet's other direct child, so measure it from
+    // the sheet's geometry — NOT from the clip's height, because each
+    // page's clip is capped at its page break (see below) and reading
+    // the capped height here would feed back into the breaks.
     const pageH = Math.max(50, sheetH - 2 * pad - 4);
-    const firstPageH = clip ? Math.max(50, clip.clientHeight - 4) : pageH;
+    let bannerH = 0;
+    for (const child of sheetEl.children) {
+      if (!child.classList.contains("page-clip")) bannerH += child.offsetHeight;
+    }
+    const firstPageH = Math.max(50, sheetH - 2 * pad - bannerH - 4);
     const blocks = Array.from(flow.querySelectorAll("[data-block]")).map((el) => ({
       top: el.offsetTop,
       bottom: el.offsetTop + el.offsetHeight,
+      group: el.dataset.section || undefined,
     }));
     if (!blocks.length) return;
     const breaks = computePageBreaks(blocks, pageH, firstPageH);
@@ -305,14 +321,25 @@ const Preview = forwardRef(function Preview(
       }}
       style={scale !== 1 ? { transform: `scale(${scale})` } : undefined}
     >
-      {shownOffsets.map((offset, i) => (
+      {shownOffsets.map((offset, i) => {
+        // This sheet's window ends exactly where the next sheet starts
+        // (pageOffsets[i + 1]). Without this cap the clip is a whole
+        // page tall, so the stretch between a break and the page end
+        // shows twice: cut off at the bottom of this sheet and whole
+        // again at the top of the next — e.g. a Skills heading with its
+        // first chips cut off on sheet 1, then the whole section again
+        // on sheet 2. The last sheet has no next offset and stays
+        // uncapped; the flow simply ends inside it.
+        const nextOffset = pageOffsets[i + 1];
+        const clipMax = nextOffset !== undefined ? Math.max(0, nextOffset - offset) : undefined;
+        return (
         <div
           className="sheet page-sheet"
           key={i}
           style={template.font === "serif" ? { fontFamily: "Georgia, 'Times New Roman', serif" } : undefined}
         >
           {i === 0 && isBanner && banner}
-          <div className="page-clip" ref={i === 0 ? clipRef : undefined}>
+          <div className="page-clip" style={clipMax !== undefined ? { maxHeight: `${clipMax}px` } : undefined}>
             <div
               className="page-flow"
               ref={i === 0 ? flowRef : undefined}
@@ -322,7 +349,8 @@ const Preview = forwardRef(function Preview(
             </div>
           </div>
         </div>
-      ))}
+        );
+      })}
     </div>
     </div>
   );

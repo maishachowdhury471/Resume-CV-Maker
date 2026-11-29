@@ -204,9 +204,14 @@ label .hint { display: block; font-weight: 400; color: var(--muted); font-size: 
    is sliced by height, so no break rules are needed here. */
 .page-sheet {}
 /* The visible window of one page: the flow inside is translated up by
-   the page's start offset, so each window shows exactly one page. */
+   the page's start offset, so each window shows exactly one page.
+   display: flow-root keeps the first block's top margin (the h2's
+   1.1em) inside the flow: without it the margin collapses out through
+   the flow and the clip and shifts the whole flow ~19px down inside
+   each sheet, while the page breaks are measured from offsetTop — so a
+   block ending at a break gets cut off at the sheet's bottom edge. */
 .page-clip { flex: 1; min-height: 0; overflow: hidden; }
-.page-flow { position: relative; }
+.page-flow { position: relative; display: flow-root; }
 /* Page count next to the preview heading, and the too-long warning. */
 .page-count { font-size: 0.85rem; font-weight: 700; color: var(--muted); }
 .page-count.over { color: var(--danger); }

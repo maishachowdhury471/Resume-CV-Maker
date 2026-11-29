@@ -1,10 +1,18 @@
 // Page-count rules for the A4 preview and PDF — pure functions, no DOM.
 // Maisha's rule: a Resume is exactly 1 page. A CV is 2 to 4 pages.
 //
-// The preview renders one .sheet per page. Blocks (header, each job, each
-// project, each section) are never cut in half: a page break always falls
-// on a block boundary, unless a single block is taller than a whole page
-// (then it is cut at the page edge — unavoidable).
+// The preview renders one .sheet per page. Each sheet shows exactly one
+// page's slice of the flow (see Preview.jsx), and page breaks always fall
+// on a block boundary, so no block is ever cut in half — unless one block
+// alone is taller than a whole page (then it is cut at the page edge).
+//
+// A section (heading + all of its items) is one unbreakable unit: a break
+// never falls inside a section. If a section does not fit in the space
+// left on the current sheet, the WHOLE section moves to the next sheet.
+// The one exception is a section taller than a whole sheet: it cannot
+// stay together anywhere, so it splits on item boundaries inside the
+// section (still never mid-item, and its heading stays with its first
+// item, because the heading lives inside the first item's block).
 
 export const MAX_PAGES = { CV: 4, Resume: 1 };
 export const MIN_PAGES = { CV: 2, Resume: 1 };
@@ -25,18 +33,47 @@ export function pageLabel(docType, totalPages) {
 }
 
 // Compute page start offsets (in flow coordinates) from content blocks.
-// blocks: [{ top, bottom }] — top/bottom of each block, in the same units
-// as pageH. pageH: height of one page's content area. firstPageH: height
-// of the first page's content area (smaller when a banner header sits
-// above the content on page 1). Defaults to pageH.
+// blocks: [{ top, bottom, group }] — top/bottom of each block, in the same
+// units as pageH; group is the section id, shared by every block of one
+// section (a block without a group is its own group). pageH: height of
+// one page's content area. firstPageH: height of the first page's content
+// area (smaller when a banner header sits above the content on page 1).
+// Defaults to pageH.
 // Returns [0, ...] — the first page always starts at 0.
 export function computePageBreaks(blocks, pageH, firstPageH = pageH) {
   if (!blocks || !blocks.length) return [0];
   if (!(pageH > 0)) return [0];
   if (!(firstPageH > 0)) firstPageH = pageH;
   const sorted = [...blocks]
-    .map((b) => ({ top: b.top, bottom: b.bottom }))
+    .map((b, i) => ({ top: b.top, bottom: b.bottom, group: b.group || `__block_${i}` }))
     .sort((a, b) => a.top - b.top || a.bottom - b.bottom);
+  // Each section's span: from its first block's top to its last bottom.
+  const groups = new Map();
+  for (const b of sorted) {
+    const g = groups.get(b.group);
+    if (g) {
+      g.start = Math.min(g.start, b.top);
+      g.end = Math.max(g.end, b.bottom);
+    } else {
+      groups.set(b.group, { start: b.top, end: b.bottom });
+    }
+  }
+  const groupList = [...groups.values()];
+  // A break splits a section when it falls strictly inside the section's
+  // span — between two of its items.
+  //
+  // A section is "atomic" on this sheet only when it started here AND it
+  // fits on one whole page. An oversized section (taller than a page)
+  // cannot stay together anywhere, so it splits on item boundaries and
+  // the break must NOT move back for it: in a two-column (sidebar)
+  // layout one tall section's span covers most of the flow, so moving
+  // the break back to avoid splitting it wastes a whole sheet — e.g. the
+  // break lands at the very top, the first page comes out almost empty,
+  // and the CV grows to 5 pages instead of 4. A section that fits on a
+  // normal page is still protected even on the shorter first page (it
+  // moves to the next full page), so the fit test uses pageH, not avail.
+  const isAtomic = (g) => g.start > pageStart && g.end - g.start <= pageH;
+  const splitsAtomic = (B) => groupList.some((g) => isAtomic(g) && g.start < B && B < g.end);
   const breaks = [0];
   let pageStart = 0;
   let pageIndex = 0;
@@ -60,6 +97,18 @@ export function computePageBreaks(blocks, pageH, firstPageH = pageH) {
       (B) => B > pageStart && !sorted.some((b) => b.top < B && B < b.bottom)
     );
     let next = valid.length ? Math.max(...valid) : pageEnd;
+    // Never split an atomic section that started on this sheet: if the
+    // chosen break falls inside one, move it back to the latest break on
+    // this sheet that splits no atomic section, so the whole section
+    // moves to the next sheet. If there is none, the section is taller
+    // than the sheet and must split — keep the chosen break (an item
+    // boundary inside it). A section that starts exactly at the top of
+    // this sheet cannot move anywhere, so it splits too. Oversized
+    // sections are never atomic, so they never trigger a move-back.
+    if (valid.length && splitsAtomic(next)) {
+      const clean = valid.filter((B) => B > pageStart && !splitsAtomic(B));
+      if (clean.length) next = Math.max(...clean);
+    }
     if (next <= pageStart) next = pageEnd;
     breaks.push(next);
     pageStart = next;
