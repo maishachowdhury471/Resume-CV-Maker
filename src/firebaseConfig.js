@@ -1,13 +1,14 @@
 // Firebase web config for project resume-cv-maker-bd.
-// This is the public web config (same kind Firebase shows in Project settings).
-// It identifies the project only; access is controlled by Firestore rules + Auth.
+// All values come from build-time environment variables (see .env.example).
+// No Firebase values are hardcoded or committed in this file.
+// Copy .env.example to .env locally and fill it in — never commit .env.
 const firebaseConfig = {
-  apiKey: "AIzaSyANLyXM-zXklaOX9uUeavd7mOmYMkMG0DQ",
-  authDomain: "resume-cv-maker-bd.firebaseapp.com",
-  projectId: "resume-cv-maker-bd",
-  storageBucket: "resume-cv-maker-bd.firebasestorage.app",
-  messagingSenderId: "491539859935",
-  appId: "1:491539859935:web:1ea5a8c2afb218c1cddc6a",
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
 
 export default firebaseConfig;

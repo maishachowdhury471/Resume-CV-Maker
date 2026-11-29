@@ -43,6 +43,7 @@ and who get rejected from jobs because of it.
 
 ```bash
 npm install
+cp .env.example .env   # fill in the Firebase values locally; never commit .env
 npm run dev        # development server
 npm run build      # builds to dist/
 ```
@@ -68,10 +69,14 @@ but cannot write anyone else's data. Everything else is denied.
 
 ## Firebase config
 
-`src/firebaseConfig.js` holds the public Firebase **web** config for the
-project (apiKey, authDomain, projectId, ...). This config only identifies the
-project — it is not a secret. Real access control is done by Firestore rules
-and Firebase Auth.
+Firebase config is **not** stored in the code. `src/firebaseConfig.js`
+reads everything from build-time environment variables
+(`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`,
+`VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`,
+`VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`).
+Copy `.env.example` to `.env` locally and fill it in — `.env` is ignored
+by git and must never be committed. Real access control is done by
+Firestore rules and Firebase Auth.
 
 ## Note on Google sign-in
 

@@ -12,6 +12,17 @@ dist
 dist-ssr
 *.local
 
+# Secrets / environment — never commit real credentials
+.env
+.env.*
+!.env.example
+.firebase/
+firebase-tools.json
+**/firebase-tools.json
+serviceAccount*.json
+*.pem
+*.key
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
