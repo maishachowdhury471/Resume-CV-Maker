@@ -120,6 +120,11 @@ label .hint { display: block; font-weight: 400; color: var(--muted); font-size: 
 .quiz .opt:hover { border-color: var(--accent); background: var(--accent-soft); }
 .quiz-result { text-align: center; padding: 1.5rem; }
 
+/* Template groups — 10 CV + 10 Resume, all free */
+.tpl-group-title { font-size: 1.1rem; margin: 1.5rem 0 0.8rem; }
+.free-badge { display: inline-block; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; padding: 0.2rem 0.55rem; border-radius: 999px; background: #dcfce7; color: #15803d; vertical-align: middle; margin-left: 0.4rem; }
+[data-theme="dark"] .free-badge { background: #14532d; color: #bbf7d0; }
+
 /* Templates */
 .tpl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.3rem; }
 /* Template picker inside the (narrow) builder form column: 2 across on

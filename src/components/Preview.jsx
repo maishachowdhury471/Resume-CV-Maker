@@ -7,18 +7,26 @@ const Preview = forwardRef(function Preview({ data, template, color, docType }, 
   const accent = color || template.accent;
   const fresher = template.fresher;
 
-  const contact = [p.email, p.phone, p.address, p.linkedin, p.website].filter(Boolean).join("  •  ");
+  const contact = [p.email, p.phone, p.address, p.linkedin, p.github, p.website].filter(Boolean).join("  •  ");
 
   const edu = (data.education || []).filter((e) => e.school || e.degree);
   const exp = (data.experience || []).filter((e) => e.company || e.role);
   const proj = (data.projects || []).filter((x) => x.name);
+  const certs = (data.certifications || []).filter(Boolean);
   const lang = (data.languages || []).filter((x) => x.name);
   const refs = (data.references || []).filter((x) => x.name);
   const skills = data.skills || [];
 
-  const section = (title) => (
-    <h2 style={{ borderColor: accent, color: accent }}>{title}</h2>
-  );
+  // Heading style comes from the template: "line" (underline, default),
+  // "side" (accent bar on the left) or "caps" (spaced small caps).
+  const headingStyle = template.heading || "line";
+  const section = (title) => {
+    if (headingStyle === "side")
+      return <h2 style={{ borderLeft: `4px solid ${accent}`, borderBottom: "none", paddingLeft: "0.5em", color: accent }}>{title}</h2>;
+    if (headingStyle === "caps")
+      return <h2 style={{ borderBottom: "none", letterSpacing: "0.16em", color: accent }}>{title}</h2>;
+    return <h2 style={{ borderColor: accent, color: accent }}>{title}</h2>;
+  };
 
   const eduBlock = edu.length > 0 && (
     <section>
@@ -95,6 +103,17 @@ const Preview = forwardRef(function Preview({ data, template, color, docType }, 
     </section>
   );
 
+  const certBlock = certs.length > 0 && (
+    <section>
+      {section("Certifications")}
+      <ul>
+        {certs.map((c, i) => (
+          <li key={i}>{c}</li>
+        ))}
+      </ul>
+    </section>
+  );
+
   const refBlock = refs.length > 0 && (
     <section>
       {section("References")}
@@ -108,8 +127,11 @@ const Preview = forwardRef(function Preview({ data, template, color, docType }, 
     </section>
   );
 
+  // Header style comes from the template: "left" (default), "center" or
+  // "banner" (full-width accent band with white text).
+  const headerStyle = template.header || "left";
   const header = (
-    <header>
+    <header style={headerStyle === "center" ? { textAlign: "center" } : undefined}>
       {p.photo && <img className="photo" src={p.photo} alt="Profile photo" />}
       <h1 style={{ color: template.layout === "sidebar" ? accent : "#111827" }}>
         {p.fullName || "Your Name"}
@@ -117,6 +139,14 @@ const Preview = forwardRef(function Preview({ data, template, color, docType }, 
       {p.jobTitle && <div className="jobtitle">{p.jobTitle}</div>}
       {contact && <div className="contact">{contact}</div>}
     </header>
+  );
+
+  const bannerHeader = (
+    <div style={{ background: accent, color: "#fff", margin: "-5.5% -5.5% 0", padding: "5.5% 5.5% 3%" }}>
+      <h1 style={{ color: "#fff" }}>{p.fullName || "Your Name"}</h1>
+      {p.jobTitle && <div style={{ opacity: 0.9, fontSize: "1.15em" }}>{p.jobTitle}</div>}
+      {contact && <div style={{ opacity: 0.85, marginTop: "0.4em" }}>{contact}</div>}
+    </div>
   );
 
   const summaryBlock = data.summary && (
@@ -128,11 +158,16 @@ const Preview = forwardRef(function Preview({ data, template, color, docType }, 
 
   // Fresher templates lead with Education, Skills, Projects.
   const body = fresher
-    ? [summaryBlock, eduBlock, skillsBlock, projBlock, expBlock, langBlock, refBlock]
-    : [summaryBlock, expBlock, eduBlock, skillsBlock, projBlock, langBlock, refBlock];
+    ? [summaryBlock, eduBlock, skillsBlock, projBlock, certBlock, expBlock, langBlock, refBlock]
+    : [summaryBlock, expBlock, eduBlock, skillsBlock, projBlock, certBlock, langBlock, refBlock];
 
   return (
-    <div className="sheet" ref={ref} id="cv-sheet">
+    <div
+      className="sheet"
+      ref={ref}
+      id="cv-sheet"
+      style={template.font === "serif" ? { fontFamily: "Georgia, 'Times New Roman', serif" } : undefined}
+    >
       {template.layout === "sidebar" ? (
         <>
           <div style={{ background: accent, color: "#fff", margin: "-5.5% -5.5% 0", padding: "5.5% 5.5% 3%" }}>
@@ -147,7 +182,7 @@ const Preview = forwardRef(function Preview({ data, template, color, docType }, 
         </>
       ) : (
         <>
-          {header}
+          {headerStyle === "banner" ? bannerHeader : header}
           {body}
         </>
       )}

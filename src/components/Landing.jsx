@@ -26,7 +26,7 @@ export default function Landing({ user }) {
       setQIndex(qIndex + 1);
     } else {
       const pick = next.cv >= next.resume ? "CV" : "Resume";
-      const tpl = pick === "CV" ? "fresh-classic" : "fresh-modern";
+      const tpl = pick === "CV" ? "cv-classic-green" : "res-modern-blue";
       setResult({ pick, tpl });
     }
   };
@@ -61,7 +61,7 @@ export default function Landing({ user }) {
         <div className="badges">
           <span className="badge">100% Free</span>
           <span className="badge">No login needed to try</span>
-          <span className="badge">6 templates</span>
+          <span className="badge">20 free templates</span>
           <span className="badge">PDF download</span>
           <span className="badge">Works on phone &amp; computer</span>
         </div>
@@ -129,30 +129,37 @@ export default function Landing({ user }) {
       </section>
 
       <section className="section container" id="templates">
-        <h2>6 templates — 2 made for freshers</h2>
-        <p className="sub">Fresher templates lead with your education, skills and projects — not work experience you do not have yet.</p>
-        <div className="tpl-grid">
-          {TEMPLATES.map((t) => (
-            <div key={t.id} className="tpl-card" onMouseMove={tilt} onMouseLeave={untilt} onClick={() => navigate(`/builder?template=${t.id}`)}>
-              <TemplateMini t={t} />
-              <span className={`tpl-tag ${t.fresher ? "fresher" : ""}`}>{t.tag}</span>
-              <h3>{t.name}</h3>
-              <p>{t.desc}</p>
-              <div className="swatches">
-                {t.colors.slice(0, 4).map((c) => (
-                  <span key={c} className="swatch" style={{ background: c, cursor: "default" }} />
-                ))}
-              </div>
+        <h2>20 free templates — 10 CV + 10 Resume</h2>
+        <p className="sub">Every template is free and fully editable. Pick a design — the example content loads in, and you edit every word to make it yours. CV templates use a real software engineer CV as the example; Resume templates use its short 1-page version.</p>
+        {["CV", "Resume"].map((kind) => (
+          <div key={kind}>
+            <h3 className="tpl-group-title" style={{ textAlign: "center" }}>
+              {kind} Templates (10) <span className="free-badge">FREE</span>
+            </h3>
+            <div className="tpl-grid">
+              {TEMPLATES.filter((t) => t.kind === kind).map((t) => (
+                <div key={t.id} className="tpl-card" onMouseMove={tilt} onMouseLeave={untilt} onClick={() => navigate(`/builder?template=${t.id}&type=${t.kind}`)}>
+                  <TemplateMini t={t} />
+                  <span className={`tpl-tag ${t.fresher ? "fresher" : ""}`}>{t.tag}</span>
+                  <h3>{t.name}</h3>
+                  <p>{t.desc}</p>
+                  <div className="swatches">
+                    {t.colors.slice(0, 4).map((c) => (
+                      <span key={c} className="swatch" style={{ background: c, cursor: "default" }} />
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
       </section>
 
       <section className="section container">
         <h2>How it works</h2>
         <p className="sub">From blank page to a ready PDF in 4 easy steps.</p>
         <div className="grid-3">
-          <div className="card"><div className="num">1️⃣</div><h3>Pick a template</h3><p>Choose one of 6 designs and a colour you like. Fresher or professional — your choice.</p></div>
+          <div className="card"><div className="num">1️⃣</div><h3>Pick a template</h3><p>Choose one of 20 free designs and a colour you like. CV or Resume — your choice.</p></div>
           <div className="card"><div className="num">2️⃣</div><h3>Fill in 8 simple steps</h3><p>Every field has an example, so you always know what to write. Add education, skills and projects.</p></div>
           <div className="card"><div className="num">3️⃣</div><h3>Watch it grow live</h3><p>Your A4 preview updates as you type, with a CV Strength meter that tells you what is missing.</p></div>
           <div className="card"><div className="num">4️⃣</div><h3>Download the PDF</h3><p>One click downloads a clean PDF named after you — ready to send to any employer.</p></div>

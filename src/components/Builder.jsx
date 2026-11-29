@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import html2pdf from "html2pdf.js";
 import { db } from "../firebase";
-import { TEMPLATES, emptyData, SAMPLE_DATA, strengthScore, fileNameFor, CHECKLIST } from "../data";
+import { TEMPLATES, emptyData, SAMPLE_DATA, RONI_CV_DATA, RONI_RESUME_DATA, sampleForTemplate, cloneData, strengthScore, fileNameFor, CHECKLIST } from "../data";
 import Preview from "./Preview";
 
 const STEPS = [
@@ -46,11 +46,21 @@ export default function Builder({ user }) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const docId = params.get("id");
-  const [data, setData] = useState(() => emptyData());
-  const [templateId, setTemplateId] = useState(params.get("template") || "fresh-modern");
+  // Opening from the home page / helper with ?template= loads that template
+  // together with its example content, so the user can edit it right away.
+  const initialTemplate = TEMPLATES.find((t) => t.id === params.get("template")) || TEMPLATES[0];
+  const [data, setData] = useState(() => {
+    if (params.get("sample") === "1") return cloneData(RONI_CV_DATA);
+    const t = TEMPLATES.find((x) => x.id === params.get("template"));
+    if (t) return cloneData(sampleForTemplate(t));
+    return emptyData();
+  });
+  const [templateId, setTemplateId] = useState(initialTemplate.id);
   const [color, setColor] = useState("");
-  const [docType, setDocType] = useState(params.get("type") === "Resume" ? "Resume" : "CV");
-  const [title, setTitle] = useState("My CV");
+  const [docType, setDocType] = useState(
+    params.get("type") === "Resume" ? "Resume" : params.get("type") === "CV" ? "CV" : initialTemplate.kind
+  );
+  const [title, setTitle] = useState(params.get("template") ? (initialTemplate.kind === "Resume" ? "My Resume" : "My CV") : "My CV");
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(!!docId);
   const [saveStatus, setSaveStatus] = useState("");
@@ -59,12 +69,38 @@ export default function Builder({ user }) {
   const [skillInput, setSkillInput] = useState("");
   const [showChecklist, setShowChecklist] = useState(false);
   const [checked, setChecked] = useState({});
+  const [showLoadSample, setShowLoadSample] = useState(false);
   const sheetRef = useRef(null);
   const saveTimer = useRef(null);
 
   const template = TEMPLATES.find((t) => t.id === templateId) || TEMPLATES[0];
   const accent = color || template.accent;
   const strength = useMemo(() => strengthScore(data), [data]);
+
+  // Is the form still blank, or still exactly one of the example contents?
+  // In those cases picking a template can safely load its example content.
+  const dataIsBlank = !data.personal.fullName && !(data.summary || "").trim() && !(data.skills || []).length;
+  const dataIsSample =
+    JSON.stringify(data) === JSON.stringify(RONI_CV_DATA) ||
+    JSON.stringify(data) === JSON.stringify(RONI_RESUME_DATA);
+
+  // Picking a template switches the design AND loads its example content
+  // (Roni's full CV for CV templates, the condensed 1-page version for
+  // Resume templates) — unless the user already typed their own content
+  // into a new document, which we never wipe without asking.
+  const applyTemplate = (t) => {
+    setTemplateId(t.id);
+    setColor("");
+    setDocType(t.kind);
+    if (docId) return; // editing a saved doc: design only, keep its content
+    if (dataIsBlank || dataIsSample) {
+      setData(cloneData(sampleForTemplate(t)));
+      setTitle(t.kind === "Resume" ? "My Resume" : "My CV");
+      setShowLoadSample(false);
+    } else {
+      setShowLoadSample(true);
+    }
+  };
 
   // Load an existing doc for editing.
   useEffect(() => {
@@ -76,7 +112,7 @@ export default function Builder({ user }) {
         if (snap.exists() && snap.data().ownerUid === user.uid) {
           const d = snap.data();
           setData(d.data || emptyData());
-          setTemplateId(d.templateId || "fresh-modern");
+          setTemplateId(d.templateId || "cv-classic-green");
           setColor(d.color || "");
           setDocType(d.docType || "CV");
           setTitle(d.title || "My CV");
@@ -94,7 +130,7 @@ export default function Builder({ user }) {
   // Load the sample for signed-out visitors, or when ?sample=1.
   useEffect(() => {
     if (!docId && params.get("sample") === "1") {
-      setData(SAMPLE_DATA);
+      setData(cloneData(SAMPLE_DATA));
     }
   }, [docId, params]);
 
@@ -225,30 +261,53 @@ export default function Builder({ user }) {
               </select>
             </div>
 
-            <h3 style={{ marginTop: "1.2rem" }}>Choose a template</h3>
-            <div className="tpl-grid tpl-grid-builder">
-              {TEMPLATES.map((t) => (
-                <div
-                  key={t.id}
-                  className={`tpl-card ${t.id === templateId ? "selected" : ""}`}
-                  onClick={() => { setTemplateId(t.id); setColor(""); }}
-                  onMouseMove={tilt}
-                  onMouseLeave={untilt}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => { if (e.key === "Enter") { setTemplateId(t.id); setColor(""); } }}
-                >
-                  <div className="tpl-mini">
-                    <div className="bar" style={{ background: t.accent }} />
-                    <div className="lines">
-                      <i className="short" /><i /><i className="mid" /><i className="short" />
+            <h3 style={{ marginTop: "1.2rem" }}>Choose a template — all 20 are free</h3>
+            <p className="hint" style={{ marginTop: "0.2rem" }}>
+              Pick any design. The example content loads into the form — edit every word to make it yours.
+            </p>
+            {["CV", "Resume"].map((kind) => (
+              <div key={kind}>
+                <h4 className="tpl-group-title">
+                  {kind} Templates (10) <span className="free-badge">FREE</span>
+                </h4>
+                <div className="tpl-grid tpl-grid-builder">
+                  {TEMPLATES.filter((t) => t.kind === kind).map((t) => (
+                    <div
+                      key={t.id}
+                      className={`tpl-card ${t.id === templateId ? "selected" : ""}`}
+                      onClick={() => applyTemplate(t)}
+                      onMouseMove={tilt}
+                      onMouseLeave={untilt}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => { if (e.key === "Enter") applyTemplate(t); }}
+                    >
+                      <div className="tpl-mini">
+                        <div className="bar" style={{ background: t.accent }} />
+                        <div className="lines">
+                          <i className="short" /><i /><i className="mid" /><i className="short" />
+                        </div>
+                      </div>
+                      <span className={`tpl-tag ${t.fresher ? "fresher" : ""}`}>{t.tag}</span>
+                      <strong style={{ display: "block", fontSize: "0.9rem" }}>{t.name}</strong>
                     </div>
-                  </div>
-                  <span className={`tpl-tag ${t.fresher ? "fresher" : ""}`}>{t.tag}</span>
-                  <strong style={{ display: "block", fontSize: "0.9rem" }}>{t.name}</strong>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
+            {showLoadSample && (
+              <div className="notice" style={{ marginTop: "0.8rem" }}>
+                Template design changed — your own content is kept.
+                <br />
+                <button
+                  className="btn small"
+                  style={{ marginTop: "0.6rem" }}
+                  onClick={() => { setData(cloneData(sampleForTemplate(template))); setTitle(template.kind === "Resume" ? "My Resume" : "My CV"); setShowLoadSample(false); }}
+                >
+                  Load the example content for {template.name} instead
+                </button>
+              </div>
+            )}
             <label>
               Template colour
               <span className="hint">Pick a colour for headings and accents.</span>
@@ -300,6 +359,7 @@ export default function Builder({ user }) {
                 </div>
                 <Field label="Address" placeholder="e.g. Dhaka, Bangladesh" value={data.personal.address} onChange={(v) => setPersonal("address", v)} />
                 <Field label="LinkedIn" placeholder="e.g. linkedin.com/in/ayesharahman" value={data.personal.linkedin} onChange={(v) => setPersonal("linkedin", v)} />
+                <Field label="GitHub" placeholder="e.g. github.com/yourname" value={data.personal.github || ""} onChange={(v) => setPersonal("github", v)} />
                 <Field label="Website / portfolio" placeholder="e.g. ayesharahman.dev" value={data.personal.website} onChange={(v) => setPersonal("website", v)} />
                 <label>
                   Photo (optional)
@@ -441,6 +501,21 @@ export default function Builder({ user }) {
             {step === 7 && (
               <div>
                 <h3>Step 8 — References &amp; Links</h3>
+                <h4 style={{ marginTop: "1rem" }}>Certifications (optional)</h4>
+                <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>Courses, certificates and awards — one per line.</p>
+                {(data.certifications || []).map((c, i) => (
+                  <div className="repeat-item" key={i}>
+                    <div className="row-head"><strong>Certification {i + 1}</strong><button className="btn icon" onClick={() => setList("certifications", data.certifications.filter((_, j) => j !== i))}>Remove</button></div>
+                    <Field
+                      label="Certification"
+                      placeholder="e.g. Python (Django) — ICT Division, Jul 2025"
+                      value={c}
+                      onChange={(v) => setList("certifications", data.certifications.map((x, j) => (j === i ? v : x)))}
+                    />
+                  </div>
+                ))}
+                <button className="btn ghost small" onClick={() => addItem("certifications", "")}>+ Add certification</button>
+                <h4 style={{ marginTop: "1.4rem" }}>References</h4>
                 {data.references.map((r, i) => (
                   <div className="repeat-item" key={i}>
                     <div className="row-head"><strong>Reference {i + 1}</strong>{data.references.length > 1 && <button className="btn icon" onClick={() => removeItem("references", i)}>Remove</button>}</div>
