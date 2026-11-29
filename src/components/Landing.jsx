@@ -2,17 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { TEMPLATES, TIPS, CHECKLIST, QUIZ_QUESTIONS } from "../data";
 import { isFreeTemplate } from "../pro";
-
-function TemplateMini({ t }) {
-  return (
-    <div className="tpl-mini">
-      <div className="bar" style={{ background: t.accent }} />
-      <div className="lines">
-        <i className="short" /><i /><i className="mid" /><i className="short" />
-      </div>
-    </div>
-  );
-}
+import TemplateMini from "./TemplateMini";
 
 export default function Landing({ user }) {
   const navigate = useNavigate();
@@ -142,7 +132,7 @@ export default function Landing({ user }) {
             <div className="tpl-grid">
               {TEMPLATES.filter((t) => t.kind === kind).map((t) => (
                 <div key={t.id} className={`tpl-card ${isFreeTemplate(t.id) ? "" : "locked"}`} onMouseMove={tilt} onMouseLeave={untilt} onClick={() => navigate(`/builder?template=${t.id}&type=${t.kind}`)}>
-                  <TemplateMini t={t} />
+                  <TemplateMini t={t} locked={!isFreeTemplate(t.id)} />
                   <span className={`tpl-tag ${t.fresher ? "fresher" : ""}`}>{t.tag}</span>
                   {isFreeTemplate(t.id) ? (
                     <span className="free-badge">FREE</span>

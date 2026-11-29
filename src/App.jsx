@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
 import {
   onAuthStateChanged,
@@ -15,36 +15,127 @@ import Dashboard, { Superadmin } from "./components/Dashboard";
 import Login from "./components/Login";
 import Pro from "./components/Pro";
 
+// Premium navbar: one clean row, sticky. Desktop shows the links inline.
+// On phones the links move into a hamburger menu, so the bar never wraps
+// into a messy second row. The signed-in user gets a profile dropdown
+// (avatar + name) with My Dashboard, Superadmin (Maisha only) and Sign
+// out inside it — there is no separate Sign out button. The dark/light
+// toggle is an icon only: a moon in light mode, a sun in dark mode.
 function Header({ user, theme, toggleTheme }) {
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const profileRef = useRef(null);
+  const isAdmin = user?.email === SUPERADMIN_EMAIL;
+  const initial = (user?.displayName || user?.email || "U").trim().charAt(0).toUpperCase();
+
+  // Close the profile dropdown when the user clicks anywhere else, or
+  // presses Escape.
+  useEffect(() => {
+    if (!profileOpen) return undefined;
+    const onDown = (e) => {
+      if (profileRef.current && !profileRef.current.contains(e.target)) setProfileOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") setProfileOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [profileOpen]);
+
+  const closeMenus = () => {
+    setProfileOpen(false);
+    setMenuOpen(false);
+  };
+
   return (
     <header className="header">
       <div className="header-inner">
-        <Link className="logo" to="/">
+        <Link className="logo" to="/" onClick={closeMenus}>
           <img src="/favicon.svg" alt="CV & Resume Maker logo" />
           <span>CV <b>&amp;</b> Resume Maker</span>
         </Link>
-        <nav className="nav">
+        <nav className="nav-desktop" aria-label="Main">
           <Link to="/">Home</Link>
           <Link to="/builder">Builder</Link>
           <Link to="/dashboard">My Dashboard</Link>
-          <Link className="btn small bkash-btn" to="/pro">⭐ Go Pro</Link>
-          {user?.email === SUPERADMIN_EMAIL && <Link to="/superadmin">Superadmin</Link>}
-          <button className="btn icon" onClick={toggleTheme} aria-label="Toggle dark mode" title="Light / Dark mode">
-            {theme === "dark" ? "☀️ Light" : "🌙 Dark"}
+          {isAdmin && <Link to="/superadmin">Superadmin</Link>}
+        </nav>
+        <div className="nav-actions">
+          <Link className="btn small bkash-btn" to="/pro" onClick={closeMenus}>⭐ Go Pro</Link>
+          <button
+            className="btn icon theme-btn"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            title={theme === "dark" ? "Light mode" : "Dark mode"}
+          >
+            {theme === "dark" ? "☀️" : "🌙"}
           </button>
           {user ? (
-            <>
-              <span className="user-chip">
-                {user.photoURL && <img src={user.photoURL} alt="" />}
-                {user.displayName || user.email}
-              </span>
-              <button className="btn ghost small" onClick={() => signOut(auth)}>Sign out</button>
-            </>
+            <div className="profile" ref={profileRef}>
+              <button
+                className="profile-btn"
+                onClick={() => setProfileOpen((o) => !o)}
+                aria-haspopup="menu"
+                aria-expanded={profileOpen}
+                aria-label="Profile menu"
+              >
+                {user.photoURL ? (
+                  <img src={user.photoURL} alt="" />
+                ) : (
+                  <span className="avatar-fallback">{initial}</span>
+                )}
+                <span className="profile-name">{user.displayName || user.email}</span>
+                <span className="caret">▾</span>
+              </button>
+              {profileOpen && (
+                <div className="profile-menu" role="menu">
+                  <div className="profile-menu-head">
+                    <strong>{user.displayName || "My account"}</strong>
+                    <span>{user.email}</span>
+                  </div>
+                  <Link to="/dashboard" onClick={closeMenus}>My Dashboard</Link>
+                  {isAdmin && <Link to="/superadmin" onClick={closeMenus}>Superadmin</Link>}
+                  <button
+                    className="profile-signout"
+                    onClick={() => {
+                      closeMenus();
+                      signOut(auth);
+                    }}
+                  >
+                    Sign out
+                  </button>
+                </div>
+              )}
+            </div>
           ) : (
-            <Link className="btn small" to="/login">Sign in with Google</Link>
+            <Link className="btn small signin-btn" to="/login">
+              <span className="signin-full">Sign in with Google</span>
+              <span className="signin-short">Sign in</span>
+            </Link>
           )}
-        </nav>
+          <button
+            className="hamburger"
+            onClick={() => setMenuOpen((o) => !o)}
+            aria-label="Menu"
+            aria-expanded={menuOpen}
+          >
+            {menuOpen ? "✕" : "☰"}
+          </button>
+        </div>
       </div>
+      {menuOpen && (
+        <nav className="mobile-menu" aria-label="Mobile">
+          <Link to="/" onClick={closeMenus}>Home</Link>
+          <Link to="/builder" onClick={closeMenus}>Builder</Link>
+          <Link to="/dashboard" onClick={closeMenus}>My Dashboard</Link>
+          {isAdmin && <Link to="/superadmin" onClick={closeMenus}>Superadmin</Link>}
+          {!user && <Link to="/login" onClick={closeMenus}>Sign in with Google</Link>}
+        </nav>
+      )}
     </header>
   );
 }

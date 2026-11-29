@@ -5,6 +5,7 @@ import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
 import { db } from "../firebase";
 import { TEMPLATES, TEMPLATE_COLOURS, emptyData, SAMPLE_DATA, RONI_CV_DATA, RONI_RESUME_DATA, sampleForTemplate, cloneData, strengthScore, fileNameFor, CHECKLIST } from "../data";
+import TemplateMini from "./TemplateMini";
 import { useProStatus, isFreeTemplate } from "../pro";
 import { pageStatus, pageLabel, MAX_PAGES } from "../pagination";
 import Preview from "./Preview";
@@ -369,13 +370,7 @@ export default function Builder({ user }) {
                       tabIndex={0}
                       onKeyDown={(e) => { if (e.key === "Enter") { locked ? setProPrompt(t) : applyTemplate(t); } }}
                     >
-                      <div className="tpl-mini">
-                        <div className="bar" style={{ background: t.accent }} />
-                        <div className="lines">
-                          <i className="short" /><i /><i className="mid" /><i className="short" />
-                        </div>
-                        {locked && <div className="lock-overlay">🔒 Pro</div>}
-                      </div>
+                      <TemplateMini t={t} locked={locked} />
                       <span className={`tpl-tag ${t.fresher ? "fresher" : ""}`}>{t.tag}</span>
                       {locked && <span className="pro-badge">PRO</span>}
                       <strong style={{ display: "block", fontSize: "0.9rem" }}>{t.name}</strong>

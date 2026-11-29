@@ -30,7 +30,18 @@ const Preview = forwardRef(function Preview(
   const accent = color || template.accent;
   const fresher = template.fresher;
 
-  const contact = [p.email, p.phone, p.address, p.linkedin, p.github, p.website].filter(Boolean).join("  •  ");
+  // Contact line style comes from the template: "dots" (a • b • c),
+  // "pipes" (a | b | c) or "stacked" (one line each).
+  const contactStyle = template.contactStyle || "dots";
+  const contactParts = [p.email, p.phone, p.address, p.linkedin, p.github, p.website].filter(Boolean);
+  const contact =
+    contactStyle === "stacked"
+      ? contactParts.map((c, i) => (
+          <div key={i} style={{ lineHeight: 1.5 }}>
+            {c}
+          </div>
+        ))
+      : contactParts.join(contactStyle === "pipes" ? "  |  " : "  •  ");
 
   const edu = (data.education || []).filter((e) => e.school || e.degree);
   const exp = (data.experience || []).filter((e) => e.company || e.role);
@@ -41,13 +52,28 @@ const Preview = forwardRef(function Preview(
   const skills = data.skills || [];
 
   // Heading style comes from the template: "line" (underline, default),
-  // "side" (accent bar on the left) or "caps" (spaced small caps).
+  // "side" (accent bar on the left), "caps" (spaced small caps),
+  // "boxed" (accent background, white text) or "center" (centred heading
+  // with a short accent rule under it).
   const headingStyle = template.heading || "line";
   const section = (title) => {
     if (headingStyle === "side")
       return <h2 style={{ borderLeft: `4px solid ${accent}`, borderBottom: "none", paddingLeft: "0.5em", color: accent }}>{title}</h2>;
     if (headingStyle === "caps")
       return <h2 style={{ borderBottom: "none", letterSpacing: "0.16em", color: accent }}>{title}</h2>;
+    if (headingStyle === "boxed")
+      return (
+        <h2 style={{ background: accent, color: "#fff", borderBottom: "none", padding: "0.25em 0.6em", borderRadius: "4px" }}>
+          {title}
+        </h2>
+      );
+    if (headingStyle === "center")
+      return (
+        <div>
+          <h2 style={{ borderBottom: "none", textAlign: "center", color: accent }}>{title}</h2>
+          <div style={{ width: "3em", height: "3px", background: accent, margin: "-0.15em auto 0.4em", borderRadius: "2px" }} />
+        </div>
+      );
     return <h2 style={{ borderColor: accent, color: accent }}>{title}</h2>;
   };
 
@@ -82,24 +108,51 @@ const Preview = forwardRef(function Preview(
     </div>
   ));
 
+  // Skills style comes from the template: "chips" (rounded tags),
+  // "dots" (one flowing line, skills joined by dots) or "list2" (a
+  // compact two-column list). All three keep the section one block, so
+  // the heading and the skills never split across pages.
+  const skillsStyle = template.skillsStyle || "chips";
   const skillsBlocks =
     skills.length > 0
       ? [
           <section key="skills" data-block data-section="skills">
             {section("Skills")}
-            <div className="skill-tags">
-              {skills.map((s, i) => (
-                <span key={i}>{s}</span>
-              ))}
-            </div>
+            {skillsStyle === "dots" ? (
+              <p className="skill-dots">{skills.join("  •  ")}</p>
+            ) : skillsStyle === "list2" ? (
+              <div className="skill-list2">
+                {skills.map((s, i) => (
+                  <span key={i}>• {s}</span>
+                ))}
+              </div>
+            ) : (
+              <div className="skill-tags">
+                {skills.map((s, i) => (
+                  <span key={i}>{s}</span>
+                ))}
+              </div>
+            )}
           </section>,
         ]
       : [];
 
+  // Experience style comes from the template: "plain" (default),
+  // "timeline" (each job on an accent rail) or "bold" (role in accent).
+  const expStyle = template.expStyle || "plain";
   const expBlocks = exp.map((e, i) => (
-    <div key={`exp-${i}`} data-block data-section="experience">
+    <div
+      key={`exp-${i}`}
+      data-block
+      data-section="experience"
+      style={
+        expStyle === "timeline"
+          ? { borderLeft: `3px solid ${accent}`, paddingLeft: "0.7em" }
+          : undefined
+      }
+    >
       {i === 0 && section("Experience")}
-      <h3>{e.role}</h3>
+      <h3 style={expStyle === "bold" ? { color: accent } : undefined}>{e.role}</h3>
       <p>
         {e.company}
         {(e.startDate || e.endDate) && (
@@ -171,10 +224,30 @@ const Preview = forwardRef(function Preview(
     </div>
   );
 
-  // Fresher templates lead with Education, Skills, Projects.
-  const sectionArrays = fresher
-    ? [summaryBlocks, eduBlocks, skillsBlocks, projBlocks, certBlocks, expBlocks, langBlocks, refBlocks]
-    : [summaryBlocks, expBlocks, eduBlocks, skillsBlocks, projBlocks, certBlocks, langBlocks, refBlocks];
+  // Section order: fresher templates lead with Education, Skills,
+  // Projects; other templates lead with Experience. On top of that, a
+  // template's "lead" moves one section to right after the summary —
+  // e.g. a "skills" template shows Skills first, a "projects" template
+  // shows Projects first. The order changes the look, never the total
+  // height, so the page count is unaffected.
+  const byKey = {
+    summary: summaryBlocks,
+    education: eduBlocks,
+    skills: skillsBlocks,
+    projects: projBlocks,
+    certifications: certBlocks,
+    experience: expBlocks,
+    languages: langBlocks,
+    references: refBlocks,
+  };
+  const baseOrder = fresher
+    ? ["summary", "education", "skills", "projects", "certifications", "experience", "languages", "references"]
+    : ["summary", "experience", "education", "skills", "projects", "certifications", "languages", "references"];
+  const leadKey = template.lead && template.lead !== "standard" ? template.lead : null;
+  const order = leadKey && baseOrder.includes(leadKey)
+    ? ["summary", leadKey, ...baseOrder.filter((k) => k !== "summary" && k !== leadKey)]
+    : baseOrder;
+  const sectionArrays = order.map((k) => byKey[k]);
 
   // Header style comes from the template: "left" (default), "center" or
   // "banner" (full-width accent band with white text). A banner header
@@ -186,7 +259,7 @@ const Preview = forwardRef(function Preview(
   const header = (
     <header data-block data-section="header" style={headerStyle === "center" ? { textAlign: "center" } : undefined}>
       {p.photo && <img className="photo" src={p.photo} alt="Profile photo" />}
-      <h1 style={{ color: template.layout === "sidebar" ? accent : "#111827" }}>
+      <h1 style={{ color: template.layout === "sidebar" || template.layout === "creative" ? accent : "#111827" }}>
         {p.fullName || "Your Name"}
       </h1>
       {p.jobTitle && <div className="jobtitle">{p.jobTitle}</div>}
@@ -334,7 +407,7 @@ const Preview = forwardRef(function Preview(
         const clipMax = nextOffset !== undefined ? Math.max(0, nextOffset - offset) : undefined;
         return (
         <div
-          className="sheet page-sheet"
+          className={`sheet page-sheet layout-${template.layout || "classic"}`}
           key={i}
           style={template.font === "serif" ? { fontFamily: "Georgia, 'Times New Roman', serif" } : undefined}
         >
