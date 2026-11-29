@@ -1,0 +1,510 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
+import html2pdf from "html2pdf.js";
+import { db } from "../firebase";
+import { TEMPLATES, emptyData, SAMPLE_DATA, strengthScore, fileNameFor, CHECKLIST } from "../data";
+import Preview from "./Preview";
+
+const STEPS = [
+  "Personal Info",
+  "Summary",
+  "Education",
+  "Experience",
+  "Skills",
+  "Projects",
+  "Languages",
+  "References & Links",
+];
+
+const STEP_FIELDS = [
+  (d) => !!d.personal.fullName,
+  (d) => (d.summary || "").trim().length > 10,
+  (d) => (d.education || []).some((e) => e.school),
+  (d) => (d.experience || []).some((e) => e.company),
+  (d) => (d.skills || []).length > 0,
+  (d) => (d.projects || []).some((x) => x.name),
+  (d) => (d.languages || []).some((x) => x.name),
+  (d) => (d.references || []).some((x) => x.name),
+];
+
+function Field({ label, hint, placeholder, value, onChange, type = "text", textarea = false }) {
+  return (
+    <label>
+      {label}
+      {hint && <span className="hint">{hint}</span>}
+      {textarea ? (
+        <textarea placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+      ) : (
+        <input type={type} placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+      )}
+    </label>
+  );
+}
+
+export default function Builder({ user, signIn }) {
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const docId = params.get("id");
+  const [data, setData] = useState(() => emptyData());
+  const [templateId, setTemplateId] = useState(params.get("template") || "fresh-modern");
+  const [color, setColor] = useState("");
+  const [docType, setDocType] = useState(params.get("type") === "Resume" ? "Resume" : "CV");
+  const [title, setTitle] = useState("My CV");
+  const [step, setStep] = useState(0);
+  const [loading, setLoading] = useState(!!docId);
+  const [saveStatus, setSaveStatus] = useState("");
+  const [error, setError] = useState("");
+  const [downloading, setDownloading] = useState(false);
+  const [skillInput, setSkillInput] = useState("");
+  const [showChecklist, setShowChecklist] = useState(false);
+  const [checked, setChecked] = useState({});
+  const sheetRef = useRef(null);
+  const saveTimer = useRef(null);
+
+  const template = TEMPLATES.find((t) => t.id === templateId) || TEMPLATES[0];
+  const accent = color || template.accent;
+  const strength = useMemo(() => strengthScore(data), [data]);
+
+  // Load an existing doc for editing.
+  useEffect(() => {
+    if (!docId) return;
+    if (!user) return;
+    (async () => {
+      try {
+        const snap = await getDoc(doc(db, "cvs", docId));
+        if (snap.exists() && snap.data().ownerUid === user.uid) {
+          const d = snap.data();
+          setData(d.data || emptyData());
+          setTemplateId(d.templateId || "fresh-modern");
+          setColor(d.color || "");
+          setDocType(d.docType || "CV");
+          setTitle(d.title || "My CV");
+        } else {
+          setError("This document was not found, or it does not belong to you.");
+        }
+      } catch (e) {
+        setError("Could not load this document. " + e.message);
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [docId, user]);
+
+  // Load the sample for signed-out visitors, or when ?sample=1.
+  useEffect(() => {
+    if (!docId && params.get("sample") === "1") {
+      setData(SAMPLE_DATA);
+    }
+  }, [docId, params]);
+
+  const update = (patch) => setData((d) => ({ ...d, ...patch }));
+  const setPersonal = (key, value) => setData((d) => ({ ...d, personal: { ...d.personal, [key]: value } }));
+  const setList = (key, list) => setData((d) => ({ ...d, [key]: list }));
+  const editItem = (key, i, field, value) =>
+    setList(key, data[key].map((it, j) => (j === i ? { ...it, [field]: value } : it)));
+  const addItem = (key, blank) => setList(key, [...data[key], blank]);
+  const removeItem = (key, i) => setList(key, data[key].filter((_, j) => j !== i));
+
+  const handlePhoto = (file) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => setPersonal("photo", reader.result);
+    reader.readAsDataURL(file);
+  };
+
+  // Save (explicit button). Creates the doc if it does not exist yet.
+  const saveNow = async () => {
+    if (!user) {
+      setError("Sign in with Google to save your CV. Your work stays on this page until then.");
+      return null;
+    }
+    setSaveStatus("Saving…");
+    try {
+      const payload = {
+        ownerUid: user.uid,
+        ownerEmail: user.email,
+        title: title || "Untitled",
+        docType,
+        templateId,
+        color: accent,
+        data,
+        updatedAt: serverTimestamp(),
+      };
+      let id = docId;
+      if (id) {
+        await updateDoc(doc(db, "cvs", id), payload);
+      } else {
+        const ref = doc(db, "cvs", `${user.uid}_${Date.now()}`);
+        await setDoc(ref, { ...payload, createdAt: serverTimestamp() });
+        id = ref.id;
+        navigate(`/builder?id=${id}`, { replace: true });
+      }
+      setSaveStatus("Saved ✓ " + new Date().toLocaleTimeString());
+      return id;
+    } catch (e) {
+      setSaveStatus("");
+      setError("Could not save. " + e.message);
+      return null;
+    }
+  };
+
+  // Debounced autosave while signed in and editing an existing doc.
+  useEffect(() => {
+    if (!user || !docId) return;
+    setSaveStatus("Editing…");
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(async () => {
+      try {
+        await updateDoc(doc(db, "cvs", docId), {
+          title: title || "Untitled",
+          docType,
+          templateId,
+          color: accent,
+          data,
+          updatedAt: serverTimestamp(),
+        });
+        setSaveStatus("Autosaved ✓ " + new Date().toLocaleTimeString());
+      } catch {
+        setSaveStatus("Autosave failed — press Save.");
+      }
+    }, 2000);
+    return () => clearTimeout(saveTimer.current);
+  }, [data, templateId, color, docType, title, user, docId]);
+
+  const downloadPdf = async () => {
+    const el = sheetRef.current;
+    if (!el) return;
+    setDownloading(true);
+    try {
+      const opt = {
+        margin: 0,
+        filename: fileNameFor(data, docType),
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        pagebreak: { mode: "css" },
+      };
+      await html2pdf().set(opt).from(el).save();
+    } catch (e) {
+      setError("PDF download failed. " + e.message);
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const tilt = (e) => {
+    const card = e.currentTarget;
+    const r = card.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    card.style.transform = `perspective(800px) rotateY(${x * 8}deg) rotateX(${-y * 8}deg) translateY(-4px)`;
+  };
+  const untilt = (e) => {
+    e.currentTarget.style.transform = "";
+  };
+
+  if (loading) return <div className="container section"><p>Loading your document…</p></div>;
+
+  return (
+    <div className="container">
+      <div className="builder">
+        <div>
+          <div className="builder-panel fade-up">
+            <div style={{ display: "flex", gap: "0.6rem", alignItems: "center", flexWrap: "wrap" }}>
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Document title, e.g. My First CV"
+                style={{ flex: 1, minWidth: 180 }}
+                aria-label="Document title"
+              />
+              <select value={docType} onChange={(e) => setDocType(e.target.value)} style={{ width: "auto" }} aria-label="Document type">
+                <option value="CV">CV</option>
+                <option value="Resume">Resume</option>
+              </select>
+            </div>
+
+            <h3 style={{ marginTop: "1.2rem" }}>Choose a template</h3>
+            <div className="tpl-grid tpl-grid-builder">
+              {TEMPLATES.map((t) => (
+                <div
+                  key={t.id}
+                  className={`tpl-card ${t.id === templateId ? "selected" : ""}`}
+                  onClick={() => { setTemplateId(t.id); setColor(""); }}
+                  onMouseMove={tilt}
+                  onMouseLeave={untilt}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => { if (e.key === "Enter") { setTemplateId(t.id); setColor(""); } }}
+                >
+                  <div className="tpl-mini">
+                    <div className="bar" style={{ background: t.accent }} />
+                    <div className="lines">
+                      <i className="short" /><i /><i className="mid" /><i className="short" />
+                    </div>
+                  </div>
+                  <span className={`tpl-tag ${t.fresher ? "fresher" : ""}`}>{t.tag}</span>
+                  <strong style={{ display: "block", fontSize: "0.9rem" }}>{t.name}</strong>
+                </div>
+              ))}
+            </div>
+            <label>
+              Template colour
+              <span className="hint">Pick a colour for headings and accents.</span>
+            </label>
+            <div className="swatches">
+              {template.colors.map((c) => (
+                <button
+                  key={c}
+                  className={`swatch ${accent === c ? "selected" : ""}`}
+                  style={{ background: c }}
+                  onClick={() => setColor(c)}
+                  aria-label={`Colour ${c}`}
+                  title={c}
+                />
+              ))}
+            </div>
+
+            <div className="meter">
+              <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700 }}>
+                <span>CV Strength</span>
+                <span>{strength.score} / 100</span>
+              </div>
+              <div className="meter-bar"><div className="meter-fill" style={{ width: `${strength.score}%` }} /></div>
+              <div className="meter-tips">
+                {strength.tips.map((t, i) => <div key={i}>• {t}</div>)}
+              </div>
+            </div>
+
+            <div className="steps">
+              {STEPS.map((s, i) => (
+                <button
+                  key={s}
+                  className={`step-dot ${i === step ? "active" : ""} ${STEP_FIELDS[i](data) ? "done" : ""}`}
+                  onClick={() => setStep(i)}
+                >
+                  {i + 1}. {s}
+                </button>
+              ))}
+            </div>
+
+            {step === 0 && (
+              <div>
+                <h3>Step 1 — Personal Info</h3>
+                <Field label="Full name" placeholder="e.g. Ayesha Rahman" value={data.personal.fullName} onChange={(v) => setPersonal("fullName", v)} />
+                <Field label="Job title / target role" placeholder="e.g. Computer Science Graduate" value={data.personal.jobTitle} onChange={(v) => setPersonal("jobTitle", v)} />
+                <div className="row-2">
+                  <Field label="Email" placeholder="e.g. ayesha@example.com" type="email" value={data.personal.email} onChange={(v) => setPersonal("email", v)} />
+                  <Field label="Phone" placeholder="e.g. +880 1712-345678" type="tel" value={data.personal.phone} onChange={(v) => setPersonal("phone", v)} />
+                </div>
+                <Field label="Address" placeholder="e.g. Dhaka, Bangladesh" value={data.personal.address} onChange={(v) => setPersonal("address", v)} />
+                <Field label="LinkedIn" placeholder="e.g. linkedin.com/in/ayesharahman" value={data.personal.linkedin} onChange={(v) => setPersonal("linkedin", v)} />
+                <Field label="Website / portfolio" placeholder="e.g. ayesharahman.dev" value={data.personal.website} onChange={(v) => setPersonal("website", v)} />
+                <label>
+                  Photo (optional)
+                  <span className="hint">A clear headshot. It is stored only inside your CV.</span>
+                  <input type="file" accept="image/*" onChange={(e) => handlePhoto(e.target.files?.[0])} />
+                </label>
+                {data.personal.photo && (
+                  <div style={{ marginTop: "0.6rem" }}>
+                    <img src={data.personal.photo} alt="Your uploaded" style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover" }} />
+                    <button className="btn ghost small" style={{ marginLeft: "0.6rem" }} onClick={() => setPersonal("photo", "")}>Remove photo</button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {step === 1 && (
+              <div>
+                <h3>Step 2 — Professional Summary</h3>
+                <Field
+                  label="Summary"
+                  hint="2–3 lines: who you are, what you can do, what you are looking for."
+                  placeholder="e.g. Motivated Computer Science graduate with strong skills in web development. Built several projects with React and Node.js. Looking for a first job where I can learn fast and grow with the team."
+                  textarea
+                  value={data.summary}
+                  onChange={(v) => update({ summary: v })}
+                />
+              </div>
+            )}
+
+            {step === 2 && (
+              <div>
+                <h3>Step 3 — Education</h3>
+                {data.education.map((e, i) => (
+                  <div className="repeat-item" key={i}>
+                    <div className="row-head"><strong>Education {i + 1}</strong>{data.education.length > 1 && <button className="btn icon" onClick={() => removeItem("education", i)}>Remove</button>}</div>
+                    <Field label="School / University" placeholder="e.g. University of Dhaka" value={e.school} onChange={(v) => editItem("education", i, "school", v)} />
+                    <div className="row-2">
+                      <Field label="Degree" placeholder="e.g. BSc" value={e.degree} onChange={(v) => editItem("education", i, "degree", v)} />
+                      <Field label="Subject / field" placeholder="e.g. Computer Science and Engineering" value={e.field} onChange={(v) => editItem("education", i, "field", v)} />
+                    </div>
+                    <div className="row-2">
+                      <Field label="Start year" placeholder="e.g. 2021" value={e.startYear} onChange={(v) => editItem("education", i, "startYear", v)} />
+                      <Field label="End year" placeholder="e.g. 2025 (or Present)" value={e.endYear} onChange={(v) => editItem("education", i, "endYear", v)} />
+                    </div>
+                    <Field label="Result" placeholder="e.g. CGPA 3.75 / 4.00" value={e.result} onChange={(v) => editItem("education", i, "result", v)} />
+                  </div>
+                ))}
+                <button className="btn ghost small" onClick={() => addItem("education", { school: "", degree: "", field: "", startYear: "", endYear: "", result: "" })}>+ Add education</button>
+              </div>
+            )}
+
+            {step === 3 && (
+              <div>
+                <h3>Step 4 — Experience</h3>
+                <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>Jobs, internships, part-time work or volunteer work all count.</p>
+                {data.experience.map((e, i) => (
+                  <div className="repeat-item" key={i}>
+                    <div className="row-head"><strong>Experience {i + 1}</strong>{data.experience.length > 1 && <button className="btn icon" onClick={() => removeItem("experience", i)}>Remove</button>}</div>
+                    <Field label="Company / organisation" placeholder="e.g. Campus Tech Club" value={e.company} onChange={(v) => editItem("experience", i, "company", v)} />
+                    <Field label="Your role" placeholder="e.g. Web Development Volunteer" value={e.role} onChange={(v) => editItem("experience", i, "role", v)} />
+                    <div className="row-2">
+                      <Field label="Start date" placeholder="e.g. Jan 2024" value={e.startDate} onChange={(v) => editItem("experience", i, "startDate", v)} />
+                      <Field label="End date" placeholder="e.g. Dec 2024 (or Present)" value={e.endDate} onChange={(v) => editItem("experience", i, "endDate", v)} />
+                    </div>
+                    <Field
+                      label="What did you do? (one achievement per line)"
+                      placeholder={"e.g. Built the club website with React\nOrganised a coding workshop for 60 students"}
+                      textarea
+                      value={e.points}
+                      onChange={(v) => editItem("experience", i, "points", v)}
+                    />
+                  </div>
+                ))}
+                <button className="btn ghost small" onClick={() => addItem("experience", { company: "", role: "", startDate: "", endDate: "", current: false, points: "" })}>+ Add experience</button>
+              </div>
+            )}
+
+            {step === 4 && (
+              <div>
+                <h3>Step 5 — Skills</h3>
+                <label>
+                  Add a skill
+                  <span className="hint">Type a skill and press Enter. Add at least 5.</span>
+                  <input
+                    placeholder="e.g. JavaScript, then press Enter"
+                    value={skillInput}
+                    onChange={(e) => setSkillInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && skillInput.trim()) {
+                        e.preventDefault();
+                        if (!data.skills.includes(skillInput.trim())) update({ skills: [...data.skills, skillInput.trim()] });
+                        setSkillInput("");
+                      }
+                    }}
+                  />
+                </label>
+                <div className="chip-row">
+                  {data.skills.map((s, i) => (
+                    <span className="chip" key={i}>{s}<button onClick={() => update({ skills: data.skills.filter((_, j) => j !== i) })} aria-label={`Remove ${s}`}>×</button></span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {step === 5 && (
+              <div>
+                <h3>Step 6 — Projects</h3>
+                {data.projects.map((x, i) => (
+                  <div className="repeat-item" key={i}>
+                    <div className="row-head"><strong>Project {i + 1}</strong>{data.projects.length > 1 && <button className="btn icon" onClick={() => removeItem("projects", i)}>Remove</button>}</div>
+                    <Field label="Project name" placeholder="e.g. Student Result Manager" value={x.name} onChange={(v) => editItem("projects", i, "name", v)} />
+                    <div className="row-2">
+                      <Field label="Your role" placeholder="e.g. Solo Project / Team of 3" value={x.role} onChange={(v) => editItem("projects", i, "role", v)} />
+                      <Field label="Link" placeholder="e.g. github.com/ayesha/result-manager" value={x.link} onChange={(v) => editItem("projects", i, "link", v)} />
+                    </div>
+                    <Field label="What does it do?" placeholder="e.g. A web app for teachers to record marks and generate report cards. Used React, Node.js and MongoDB." textarea value={x.description} onChange={(v) => editItem("projects", i, "description", v)} />
+                  </div>
+                ))}
+                <button className="btn ghost small" onClick={() => addItem("projects", { name: "", role: "", link: "", description: "" })}>+ Add project</button>
+              </div>
+            )}
+
+            {step === 6 && (
+              <div>
+                <h3>Step 7 — Languages</h3>
+                {data.languages.map((l, i) => (
+                  <div className="repeat-item" key={i}>
+                    <div className="row-head"><strong>Language {i + 1}</strong>{data.languages.length > 1 && <button className="btn icon" onClick={() => removeItem("languages", i)}>Remove</button>}</div>
+                    <div className="row-2">
+                      <Field label="Language" placeholder="e.g. English" value={l.name} onChange={(v) => editItem("languages", i, "name", v)} />
+                      <Field label="Level" placeholder="e.g. Native / Fluent / Basic" value={l.level} onChange={(v) => editItem("languages", i, "level", v)} />
+                    </div>
+                  </div>
+                ))}
+                <button className="btn ghost small" onClick={() => addItem("languages", { name: "", level: "" })}>+ Add language</button>
+              </div>
+            )}
+
+            {step === 7 && (
+              <div>
+                <h3>Step 8 — References &amp; Links</h3>
+                {data.references.map((r, i) => (
+                  <div className="repeat-item" key={i}>
+                    <div className="row-head"><strong>Reference {i + 1}</strong>{data.references.length > 1 && <button className="btn icon" onClick={() => removeItem("references", i)}>Remove</button>}</div>
+                    <Field label="Name" placeholder="e.g. Available on request" value={r.name} onChange={(v) => editItem("references", i, "name", v)} />
+                    <div className="row-2">
+                      <Field label="Relation" placeholder="e.g. University Teacher" value={r.relation} onChange={(v) => editItem("references", i, "relation", v)} />
+                      <Field label="Contact" placeholder="e.g. teacher@university.edu" value={r.contact} onChange={(v) => editItem("references", i, "contact", v)} />
+                    </div>
+                  </div>
+                ))}
+                <button className="btn ghost small" onClick={() => addItem("references", { name: "", relation: "", contact: "" })}>+ Add reference</button>
+              </div>
+            )}
+
+            <div className="step-nav">
+              <button className="btn ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>← Back</button>
+              {step < STEPS.length - 1 ? (
+                <button className="btn" onClick={() => setStep(step + 1)}>Next →</button>
+              ) : (
+                <button className="btn" onClick={() => setShowChecklist(true)}>Finish — check before sending ✓</button>
+              )}
+            </div>
+
+            {showChecklist && (
+              <div className="notice" style={{ marginTop: "1.2rem" }}>
+                <strong>Pre-send checklist</strong>
+                {CHECKLIST.map((c, i) => (
+                  <label key={i} style={{ display: "flex", gap: "0.5rem", alignItems: "center", fontWeight: 400, margin: "0.5rem 0" }}>
+                    <input type="checkbox" style={{ width: "auto" }} checked={!!checked[i]} onChange={(e) => setChecked({ ...checked, [i]: e.target.checked })} />
+                    {c}
+                  </label>
+                ))}
+                <button className="btn small" onClick={() => setShowChecklist(false)}>Done</button>
+              </div>
+            )}
+
+            {error && <div className="error-box">{error}</div>}
+            {!user && (
+              <div className="notice">
+                You are trying the builder as a guest. Your work is saved only on this device.
+                <br />
+                <button className="btn small" style={{ marginTop: "0.6rem" }} onClick={signIn}>Sign in with Google to save</button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="preview-wrap">
+          <div style={{ display: "flex", gap: "0.6rem", alignItems: "center", flexWrap: "wrap", marginBottom: "0.8rem" }}>
+            <strong>Live preview — {docType} (A4)</strong>
+            <span className="save-status">{saveStatus}</span>
+            <span style={{ marginLeft: "auto", display: "flex", gap: "0.5rem" }}>
+              <button className="btn ghost small" onClick={saveNow}>Save</button>
+              <button className="btn small" onClick={downloadPdf} disabled={downloading}>
+                {downloading ? "Making PDF…" : "Download PDF"}
+              </button>
+            </span>
+          </div>
+          <Preview ref={sheetRef} data={data} template={template} color={accent} docType={docType} />
+          <p style={{ color: "var(--muted)", fontSize: "0.85rem", textAlign: "center" }}>
+            The file will be named {fileNameFor(data, docType)}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

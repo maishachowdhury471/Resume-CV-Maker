@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isSuperadmin() {
+      return isSignedIn() && request.auth.token.email == 'maishachowdhury471@gmail.com';
+    }
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // User profiles: each user can read/write ONLY their own doc.
+    // Superadmin can read all user docs, but cannot write others' docs.
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isSuperadmin();
+      allow create, update: if isOwner(uid);
+      allow delete: if false;
+    }
+
+    // CVs / resumes: each user can read/write ONLY docs they own.
+    // Superadmin can read all CVs, but cannot write others' docs.
+    match /cvs/{cvId} {
+      allow read: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isSuperadmin());
+      allow create: if isSignedIn() && request.resource.data.ownerUid == request.auth.uid;
+      allow update, delete: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // Deny everything else.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

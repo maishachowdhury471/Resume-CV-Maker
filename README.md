@@ -1,1 +1,82 @@
-# Resume-CV-Maker
+# CV + Resume Maker — Free for Students & Freshers
+
+A free, professional CV and Resume maker website for university students and
+freshers who are not sure when they need a CV and when they need a Resume —
+and who get rejected from jobs because of it.
+
+**Live site:** https://resume-cv-maker-bd.web.app
+**Firebase project:** `resume-cv-maker-bd` (Firestore in `asia-south1`, Hosting, Google Auth)
+**100% free — no payment, no paywall.**
+
+## What it does
+
+- **"Which one do YOU need?" helper** — 3 quick questions recommend a CV or a
+  Resume and pick the right template.
+- **CV vs Resume explained** in simple English: what is different, when to use
+  which one.
+- **6 templates** — 2 made for freshers (lead with Education, Skills and
+  Projects instead of work experience) + 4 professional templates, with colour
+  choices.
+- **Step-by-step builder (Steps 1–8)** — every field has an example, so a
+  first-timer knows exactly what to write.
+- **Live A4 preview** that updates as you type, plus a **CV Strength meter**
+  (0–100) with tips.
+- **6 mistakes that get CVs rejected** + a **pre-send checklist**.
+- **One-click PDF download**, named after the user (e.g. `Ayesha-Rahman-CV.pdf`).
+- **Google Sign-In** — every user gets their **own dashboard** with only their
+  own saved CVs/resumes. Create, edit, duplicate, delete and download PDF.
+  Guests can try the builder with a sample without signing in.
+- **Superadmin dashboard** for Maisha (maishachowdhury471@gmail.com): total
+  users, total CVs, CVs per template, users list, recent CVs.
+- **Light / Dark mode**, premium modern look with smooth animations and light
+  3D tilt, fully responsive (phone, tablet, laptop, desktop, no sideways scroll).
+- Full site in English. Footer: Maisha — maishachowdhury471@gmail.com, and
+  "Developed by Nabinur Islam Roni".
+
+## Tech
+
+- Vite + React (JavaScript) — static build, deployed to Firebase Hosting.
+- Firebase Auth (Google sign-in only), Cloud Firestore, Firebase Hosting.
+- PDF via `html2pdf.js` (bundled, generated in the visitor's browser).
+
+## Run it locally
+
+```bash
+npm install
+npm run dev        # development server
+npm run build      # builds to dist/
+```
+
+## Deploy (GitHub + Firebase together)
+
+Every code update goes to GitHub **and** Firebase Hosting at the same time:
+
+```bash
+# 1. Push to GitHub (this repo)
+# 2. Deploy to Firebase Hosting + Firestore rules:
+firebase deploy --only hosting,firestore:rules --project resume-cv-maker-bd
+```
+
+Live URL after deploy: https://resume-cv-maker-bd.web.app
+
+## Firestore security rules
+
+See `firestore.rules` — users can read/write only their own `users/{uid}` doc
+and only `cvs` documents where `ownerUid` is their own uid. The superadmin
+(`maishachowdhury471@gmail.com`) can **read** all users and CVs for management
+but cannot write anyone else's data. Everything else is denied.
+
+## Firebase config
+
+`src/firebaseConfig.js` holds the public Firebase **web** config for the
+project (apiKey, authDomain, projectId, ...). This config only identifies the
+project — it is not a secret. Real access control is done by Firestore rules
+and Firebase Auth.
+
+## Note on Google sign-in
+
+Google sign-in must be enabled once in the Firebase console for the project:
+Firebase console → Build → Authentication → Get started → Sign-in method →
+Google → Enable → Save. Until that one step is done, the Sign in with Google
+button will show an error (the rest of the site, including the guest builder
+and PDF download, works without it).
