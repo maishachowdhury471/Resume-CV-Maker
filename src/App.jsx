@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
 import { Sparkles, Sun, Moon, Menu, X, ChevronDown, Mail, Phone } from "lucide-react";
-import { FaGithub, FaLinkedin, FaFacebookF, FaInstagram } from "react-icons/fa";
+import { FaGithub, FaLinkedin, FaFacebookF, FaInstagram, FaWhatsapp } from "react-icons/fa";
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -154,6 +154,35 @@ function Header({ user, profile, theme, toggleTheme }) {
         </nav>
       )}
     </header>
+  );
+}
+
+// Floating WhatsApp button (Maisha, 2026-11-30): hidden at the very top
+// of the page; floats up once the user scrolls down (>100px) and hides
+// again at the top. Exact WhatsApp logo (FaWhatsapp from react-icons),
+// official WhatsApp green #25D366, resting opacity 0.5 as asked (full
+// opacity on hover/focus). Opens a WhatsApp chat to 01727687830
+// (wa.me/8801727687830) in a new tab — nothing else happens on click.
+function WhatsAppButton() {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setVisible(window.scrollY > 100);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return (
+    <a
+      className={"whatsapp-float" + (visible ? " visible" : "")}
+      href="https://wa.me/8801727687830"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Chat on WhatsApp"
+      tabIndex={visible ? 0 : -1}
+      aria-hidden={!visible}
+    >
+      <FaWhatsapp size={30} />
+    </a>
   );
 }
 
@@ -368,6 +397,7 @@ export default function App() {
           )}
         </main>
         <Footer />
+        <WhatsAppButton />
       </div>
     </BrowserRouter>
   );

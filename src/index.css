@@ -718,3 +718,42 @@ img { max-width: 100%; }
 .theme-opt { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; }
 /* Profile dropdown caret (ChevronDown icon). */
 .caret { display: inline-flex; align-items: center; color: var(--muted); }
+
+/* Floating WhatsApp button (Maisha, 2026-11-30): fixed bottom-right,
+   hidden at the top of the page, floats up once the user scrolls down.
+   Exact WhatsApp logo (FaWhatsapp), official WhatsApp green #25D366,
+   resting opacity 0.5 exactly as asked — full opacity on hover/focus
+   so it is easy to tap. */
+.whatsapp-float {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1000;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #25d366;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  opacity: 0.5;
+  transform: translateY(16px);
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease;
+}
+.whatsapp-float.visible {
+  opacity: 0.5;
+  transform: translateY(0);
+  visibility: visible;
+  pointer-events: auto;
+}
+.whatsapp-float.visible:hover,
+.whatsapp-float.visible:focus-visible {
+  opacity: 1;
+}
+@media (max-width: 600px) {
+  .whatsapp-float { width: 52px; height: 52px; right: 16px; bottom: 16px; }
+}
