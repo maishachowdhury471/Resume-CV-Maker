@@ -446,3 +446,171 @@ img { max-width: 100%; }
   .builder-panel { padding: 1rem 0.9rem; }
   .card { padding: 1rem 0.95rem; }
 }
+
+/* ---- Landing redesign (2026-11-30): reference-style home page ----
+   Deep green + cream mood. All landing styles are scoped under
+   .landing (or .ld-*) so the builder, dashboard, Pro and profile
+   pages keep their own look. The footer band is dark green. */
+:root {
+  --ld-green: #14532d;
+  --ld-green-2: #166534;
+  --ld-leaf: #16a34a;
+  --ld-leaf-soft: #dcfce7;
+  --ld-cream: #faf8f1;
+  --ld-cream-2: #f2eee1;
+  --ld-ink: #122b1c;
+}
+[data-theme="dark"] {
+  --ld-cream: #0e1a13;
+  --ld-cream-2: #132419;
+  --ld-ink: #e9f5ec;
+  --ld-leaf-soft: #14532d;
+}
+[data-theme="dark"] .landing .card { background: #16241b; border-color: #24402f; }
+[data-theme="dark"] .landing .compare .cv-col,
+[data-theme="dark"] .landing .compare .res-col { background: #16241b; }
+[data-theme="dark"] .landing .tpl-card { background: #16241b; border-color: #24402f; }
+
+/* Landing section headings — big, bold, left-aligned like the reference */
+.landing .section h2 {
+  font-size: clamp(1.9rem, 4.5vw, 2.9rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  text-align: left;
+  color: var(--ld-ink);
+}
+.landing .section .sub { text-align: left; margin: 0 0 1.8rem; max-width: 720px; }
+.landing .ld-rule { margin-top: 1.2rem !important; }
+.ld-band--cream { background: var(--ld-cream); }
+
+/* Hero — dark green panel, huge bold type */
+.ld-hero-wrap { padding-top: 1.2rem; }
+.ld-hero {
+  background: linear-gradient(155deg, #0b3d22 0%, #14532d 55%, #166534 100%);
+  border-radius: 28px;
+  padding: 3.2rem 2.5rem 2.6rem;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+}
+.ld-hero::before {
+  content: "";
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 88% 12%, rgba(255, 255, 255, 0.14), transparent 42%);
+  pointer-events: none;
+}
+.ld-hero > * { position: relative; }
+.ld-eyebrow {
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  color: #bbf7d0;
+}
+.ld-hero h1 {
+  font-size: clamp(2.4rem, 6vw, 4.4rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-weight: 800;
+  color: #fff;
+  margin: 0.7rem 0 1rem;
+}
+.ld-highlight { color: #86efac; }
+.ld-hero-sub { color: rgba(255, 255, 255, 0.88); font-size: 1.1rem; line-height: 1.6; max-width: 640px; margin: 0 0 1.6rem; }
+.ld-hero-cta { justify-content: flex-start; }
+.ld-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  border-radius: 999px; padding: 0.75rem 1.5rem;
+  font-weight: 700; font-size: 0.95rem; border: none; cursor: pointer;
+  font-family: inherit; text-decoration: none;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.ld-btn:hover { transform: translateY(-2px); }
+.ld-btn-primary { background: #faf8f1; color: #0b3d22; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25); }
+.ld-btn-ghost { background: transparent; color: #fff; border: 1.5px solid rgba(255, 255, 255, 0.7); }
+.ld-btn-green { background: linear-gradient(135deg, #166534, #16a34a); color: #fff; box-shadow: 0 6px 18px rgba(22, 163, 74, 0.35); }
+.ld-stats { display: flex; gap: 0.8rem; flex-wrap: wrap; margin: 1.8rem 0 1.4rem; }
+.ld-stat { background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 16px; padding: 0.8rem 1.2rem; min-width: 120px; }
+.ld-stat strong { display: block; font-size: 1.7rem; font-weight: 800; color: #fff; line-height: 1.1; }
+.ld-stat span { font-size: 0.82rem; color: rgba(255, 255, 255, 0.8); }
+.ld-badges { justify-content: flex-start; margin-top: 0.4rem; }
+.ld-badges .badge { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.25); color: #fff; box-shadow: none; }
+.ld-scroll {
+  position: absolute; right: 1.6rem; bottom: 1.4rem;
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.6); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem; text-decoration: none;
+}
+
+/* Benefits */
+.ld-benefits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.1rem; }
+.ld-benefit .num { font-size: 1.8rem; }
+
+/* Template filter pills (anchor links to the two groups) */
+.ld-pills { display: flex; gap: 0.6rem; flex-wrap: wrap; justify-content: center; margin: 0 0 1.6rem; }
+.ld-pill { display: inline-flex; padding: 0.55rem 1.2rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 700; font-size: 0.9rem; }
+.ld-pill--active { background: var(--ld-green); border-color: var(--ld-green); color: #fff; }
+
+/* Compare + quiz in the green mood */
+.landing .compare .cv-col { border-color: var(--ld-leaf); }
+.landing .compare .res-col { border-color: var(--ld-green); }
+.landing .quiz .opt:hover { border-color: var(--ld-leaf); background: var(--ld-leaf-soft); }
+
+/* FAQ accordion */
+.ld-faq { max-width: 760px; }
+.ld-faq-item { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; margin-bottom: 0.7rem; overflow: hidden; }
+.ld-faq-q {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  width: 100%; background: none; border: none; padding: 1.05rem 1.25rem;
+  font-weight: 800; font-size: 1.05rem; color: var(--text); text-align: left;
+}
+.ld-faq-arrow {
+  flex: none; width: 32px; height: 32px; border-radius: 50%;
+  border: 1.5px solid var(--border); display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1.25rem; line-height: 1; color: var(--ld-green);
+  transition: transform 0.2s, background 0.2s;
+}
+[data-theme="dark"] .ld-faq-arrow { color: #86efac; }
+.ld-faq-item.open .ld-faq-arrow { transform: rotate(45deg); background: var(--ld-leaf-soft); }
+.ld-faq-a { padding: 0 1.25rem 1.15rem; color: var(--muted); line-height: 1.65; margin: 0; }
+
+/* Pro banner — dark green card, bKash pink button kept */
+.landing .pro-banner.ld-pro { background: linear-gradient(135deg, #0b3d22, #166534); border: none; color: #fff; }
+.landing .pro-banner.ld-pro h2 { color: #fff; text-align: center; }
+.landing .pro-banner.ld-pro .sub { color: rgba(255, 255, 255, 0.88); text-align: center; margin-left: auto; margin-right: auto; }
+
+/* Closing band — dark green, like the reference's "Join the community!" */
+.ld-cta-wrap { padding: 0 1rem 3rem; }
+.ld-cta {
+  background: linear-gradient(160deg, #0b3d22, #14532d 55%, #166534);
+  border-radius: 28px; padding: 3rem 1.8rem; text-align: center; color: #fff;
+}
+.ld-cta h2 { font-size: clamp(1.9rem, 5vw, 3rem); margin: 0 0 0.6rem; color: #fff; }
+.ld-cta p { color: rgba(255, 255, 255, 0.85); margin: 0 auto 1.6rem; max-width: 520px; line-height: 1.6; }
+.ld-cta .hero-cta { justify-content: center; }
+
+/* Footer — dark green band */
+.footer { background: #0b3d22; color: #cfe8d8; border-top: none; margin-top: 0; }
+.footer strong { color: #fff; }
+
+@media (max-width: 900px) {
+  .ld-benefits { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 600px) {
+  .ld-hero { padding: 2.2rem 1.3rem 1.8rem; border-radius: 22px; }
+  .ld-hero h1 { font-size: 2.1rem; }
+  .ld-hero-sub { font-size: 1rem; }
+  .ld-hero-cta { flex-direction: column; align-items: stretch; }
+  .ld-hero-cta .ld-btn { width: 100%; padding: 0.85rem 1.2rem; }
+  .ld-stats { gap: 0.5rem; }
+  .ld-stat { flex: 1; min-width: 0; padding: 0.7rem 0.8rem; text-align: center; }
+  .ld-stat strong { font-size: 1.4rem; }
+  .ld-scroll { display: none; }
+  .ld-benefits { grid-template-columns: 1fr; }
+  .ld-cta { padding: 2.2rem 1.2rem; border-radius: 22px; }
+  .ld-faq-q { font-size: 0.98rem; padding: 0.95rem 1rem; }
+  .landing .section h2 { font-size: 1.65rem; }
+}
