@@ -750,6 +750,12 @@ img { max-width: 100%; }
   visibility: visible;
   pointer-events: auto;
 }
+/* Instant hide only (Home key): no fade at all — the button must vanish
+   at once. The class is added and removed within ~50ms by the handler,
+   so wheel/touch scrolling keeps its normal 0.3s fade. */
+.whatsapp-float.no-transition {
+  transition: none;
+}
 .whatsapp-float.visible:hover,
 .whatsapp-float.visible:focus-visible {
   opacity: 1;

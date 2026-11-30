@@ -165,23 +165,60 @@ function Header({ user, profile, theme, toggleTheme }) {
 // (wa.me/8801727687830) in a new tab — nothing else happens on click.
 function WhatsAppButton() {
   const [visible, setVisible] = useState(false);
+  // No-transition flag: set only for the instant Home-key hide, so that
+  // one hide happens at once (no 0.3s fade). Cleared ~50ms later, so the
+  // normal fade still works for wheel/touch scrolling.
+  const [instant, setInstant] = useState(false);
+  // True while a Home-key smooth scroll to the top is in flight. The
+  // destination is known (the top), so the button must stay hidden for
+  // the whole animation — scroll events fired mid-flight still see
+  // scrollY > 100 and would otherwise show it again.
+  const homeJump = useRef(false);
   useEffect(() => {
     // Read the live scroll position directly on every check — no
     // throttling/debounce, so the final state of any scroll is never lost.
-    const update = () => setVisible(window.scrollY > 100);
+    const update = () => {
+      if (homeJump.current) {
+        // Home jump in flight: stay hidden until the scroll actually
+        // reaches the top, then the flag clears and normal checks resume.
+        setVisible(false);
+        if (window.scrollY <= 100) homeJump.current = false;
+        return;
+      }
+      setVisible(window.scrollY > 100);
+    };
     update();
     window.addEventListener("scroll", update, { passive: true });
     // "scrollend" fires when a scroll finishes — including a smooth
     // keyboard scroll (Home key) whose intermediate scroll events the
     // browser may coalesce or drop. It re-checks the final position.
     window.addEventListener("scrollend", update);
+    // A wheel or touch scroll by the user cancels any smooth keyboard
+    // scroll in flight, so the Home jump is over — clear the flag and
+    // let the normal position check take over.
+    const onUserScroll = () => { homeJump.current = false; };
+    window.addEventListener("wheel", onUserScroll, { passive: true });
+    window.addEventListener("touchmove", onUserScroll, { passive: true });
     // Keys that move the page start a smooth scroll (html has
     // scroll-behavior: smooth), so the jump to the top takes a few
-    // hundred ms. Re-check after the animation, so a dropped scroll
-    // event can never leave the button stuck visible at the top.
+    // hundred ms. Home is special: hide the button synchronously right
+    // in the handler (destination is known — the top) with no fade, so
+    // it is gone at once instead of lingering ~2s. Other keys clear the
+    // Home-jump flag (the user steered elsewhere) and re-check.
     let timer = 0;
+    let instantTimer = 0;
     const onKey = (e) => {
       if (!["Home", "End", "PageUp", "PageDown", " ", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+      if (e.key === "Home") {
+        homeJump.current = true;
+        setVisible(false);
+        setInstant(true);
+        window.clearTimeout(instantTimer);
+        instantTimer = window.setTimeout(() => setInstant(false), 50);
+      } else {
+        homeJump.current = false;
+        setInstant(false);
+      }
       window.clearTimeout(timer);
       requestAnimationFrame(update);
       timer = window.setTimeout(update, 400);
@@ -190,13 +227,16 @@ function WhatsAppButton() {
     return () => {
       window.removeEventListener("scroll", update);
       window.removeEventListener("scrollend", update);
+      window.removeEventListener("wheel", onUserScroll);
+      window.removeEventListener("touchmove", onUserScroll);
       window.removeEventListener("keydown", onKey);
       window.clearTimeout(timer);
+      window.clearTimeout(instantTimer);
     };
   }, []);
   return (
     <a
-      className={"whatsapp-float" + (visible ? " visible" : "")}
+      className={"whatsapp-float" + (visible ? " visible" : "") + (instant ? " no-transition" : "")}
       href="https://wa.me/8801727687830"
       target="_blank"
       rel="noopener noreferrer"
