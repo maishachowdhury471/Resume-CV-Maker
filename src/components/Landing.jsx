@@ -123,7 +123,7 @@ export default function Landing({ user }) {
 
       <section className="section container" id="templates">
         <h2>20 templates — 4 free, 16 Pro</h2>
-        <p className="sub">4 templates are free and fully editable. Pro (৳199/month, pay with bKash) unlocks all 20. Pick a design — the example content loads in, and you edit every word to make it yours. CV templates use a real software engineer CV as the example; Resume templates use its short 1-page version.</p>
+        <p className="sub">4 templates are free and fully editable. Pro (৳199/month, pay with bKash) unlocks all 20. Pick a design — the example content loads in, and you edit every word to make it yours. Every template has its own example person — a nurse, a teacher, a banker, a designer, an engineer, a fresher and more — so you can see how a real CV looks for that kind of job.</p>
         {["CV", "Resume"].map((kind) => (
           <div key={kind}>
             <h3 className="tpl-group-title" style={{ textAlign: "center" }}>

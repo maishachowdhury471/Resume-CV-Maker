@@ -4,7 +4,7 @@ import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firest
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
 import { db } from "../firebase";
-import { TEMPLATES, TEMPLATE_COLOURS, emptyData, SAMPLE_DATA, RONI_CV_DATA, RONI_RESUME_DATA, sampleForTemplate, cloneData, strengthScore, fileNameFor, CHECKLIST } from "../data";
+import { TEMPLATES, TEMPLATE_COLOURS, emptyData, SAMPLE_DATA, RONI_CV_DATA, ALL_SAMPLES, sampleForTemplate, cloneData, strengthScore, fileNameFor, CHECKLIST } from "../data";
 import TemplateMini from "./TemplateMini";
 import { useProStatus, isFreeTemplate } from "../pro";
 import { pageStatus, pageLabel, MAX_PAGES } from "../pagination";
@@ -104,14 +104,12 @@ export default function Builder({ user }) {
   // Is the form still blank, or still exactly one of the example contents?
   // In those cases picking a template can safely load its example content.
   const dataIsBlank = !data.personal.fullName && !(data.summary || "").trim() && !(data.skills || []).length;
-  const dataIsSample =
-    JSON.stringify(data) === JSON.stringify(RONI_CV_DATA) ||
-    JSON.stringify(data) === JSON.stringify(RONI_RESUME_DATA);
+  const dataIsSample = ALL_SAMPLES.some((s) => JSON.stringify(data) === JSON.stringify(s));
 
-  // Picking a template switches the design AND loads its example content
-  // (Roni's full CV for CV templates, the condensed 1-page version for
-  // Resume templates) — unless the user already typed their own content
-  // into a new document, which we never wipe without asking.
+  // Picking a template switches the design AND loads its own example
+  // person (each template has a different sample CV or Resume) —
+  // unless the user already typed their own content into a new
+  // document, which we never wipe without asking.
   const applyTemplate = (t) => {
     // Pro templates are locked for free users and guests: show the
     // upgrade prompt instead of loading the template.
