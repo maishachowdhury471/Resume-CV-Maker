@@ -14,7 +14,7 @@ import { useProStatus } from "../pro";
 
 const USERNAME_RE = /^[a-z0-9_.]{3,20}$/;
 
-export default function ProfileSettings({ user }) {
+export default function ProfileSettings({ user, theme, toggleTheme }) {
   const { profile, loaded } = useProStatus(user);
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
@@ -151,6 +151,25 @@ export default function ProfileSettings({ user }) {
         />
         <label htmlFor="ps-email">Email</label>
         <input id="ps-email" type="email" value={user.email || ""} disabled readOnly />
+        <label id="ps-appearance-label">Appearance</label>
+        <div className="theme-switch" role="group" aria-labelledby="ps-appearance-label">
+          <button
+            type="button"
+            className={"theme-opt" + (theme === "light" ? " active" : "")}
+            aria-pressed={theme === "light"}
+            onClick={() => { if (theme !== "light") toggleTheme(); }}
+          >
+            ☀️ Light
+          </button>
+          <button
+            type="button"
+            className={"theme-opt" + (theme === "dark" ? " active" : "")}
+            aria-pressed={theme === "dark"}
+            onClick={() => { if (theme !== "dark") toggleTheme(); }}
+          >
+            🌙 Dark
+          </button>
+        </div>
         <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", marginTop: "1.4rem" }}>
           <button className="btn" onClick={save} disabled={saving}>
             {saving ? "Saving…" : "Save"}

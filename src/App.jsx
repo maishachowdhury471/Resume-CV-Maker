@@ -20,9 +20,13 @@ import ProfileSettings from "./components/ProfileSettings";
 // Premium navbar: one clean row, sticky. Desktop shows the links inline.
 // On phones the links move into a hamburger menu, so the bar never wraps
 // into a messy second row. The signed-in user gets a profile dropdown
-// (avatar + name) with My Dashboard, Superadmin (Maisha only) and Sign
-// out inside it — there is no separate Sign out button. The dark/light
-// toggle is an icon only: a moon in light mode, a sun in dark mode.
+// (avatar + name) with My Dashboard, Superadmin (Maisha only), Profile
+// Settings and Sign out inside it — there is no separate Sign out button
+// and no standalone theme button for signed-in users: the dark/light
+// switch lives on the Profile Settings page instead. Guests have no
+// profile dropdown and no Profile Settings page, so they keep the
+// icon-only theme toggle in the header (a moon in light mode, a sun
+// in dark mode).
 function Header({ user, profile, theme, toggleTheme }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -70,14 +74,16 @@ function Header({ user, profile, theme, toggleTheme }) {
         </nav>
         <div className="nav-actions">
           <Link className="btn small bkash-btn" to="/pro" onClick={closeMenus}>⭐ Go Pro</Link>
-          <button
-            className="btn icon theme-btn"
-            onClick={toggleTheme}
-            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            title={theme === "dark" ? "Light mode" : "Dark mode"}
-          >
-            {theme === "dark" ? "☀️" : "🌙"}
-          </button>
+          {!user && (
+            <button
+              className="btn icon theme-btn"
+              onClick={toggleTheme}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              title={theme === "dark" ? "Light mode" : "Dark mode"}
+            >
+              {theme === "dark" ? "☀️" : "🌙"}
+            </button>
+          )}
           {user ? (
             <div className="profile" ref={profileRef}>
               <button
@@ -239,7 +245,7 @@ export default function App() {
               <Route path="/builder" element={<Builder user={user} />} />
               <Route path="/pro" element={<Pro user={user} />} />
               <Route path="/dashboard" element={<Dashboard user={user} />} />
-              <Route path="/profile" element={<ProfileSettings user={user} />} />
+              <Route path="/profile" element={<ProfileSettings user={user} theme={theme} toggleTheme={toggleTheme} />} />
               <Route path="/superadmin" element={<Superadmin user={user} />} />
               <Route path="*" element={<Landing user={user} />} />
             </Routes>
