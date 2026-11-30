@@ -640,3 +640,17 @@ img { max-width: 100%; }
   .ld-faq-q { font-size: 0.98rem; padding: 0.95rem 1rem; }
   .landing .section h2 { font-size: 1.65rem; }
 }
+
+/* Professional icons (Lucide) — inline SVG icons that inherit the
+   surrounding text colour. No emoji anywhere in the UI. */
+.icon-inline { display: inline-flex; vertical-align: -0.18em; flex: none; }
+.icon-inline svg { display: block; }
+/* Step numbers and benefit icons — big, bold, in the brand accent. */
+.num { font-size: 1.8rem; font-weight: 800; color: var(--accent); line-height: 1.2; }
+/* Badges and overlays that hold an icon next to text. */
+.pro-badge { display: inline-flex; align-items: center; gap: 0.25rem; }
+.lock-overlay { gap: 0.45rem; }
+/* Appearance switch buttons on the Profile Settings page. */
+.theme-opt { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; }
+/* Profile dropdown caret (ChevronDown icon). */
+.caret { display: inline-flex; align-items: center; color: var(--muted); }

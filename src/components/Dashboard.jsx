@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Sparkles, ArrowRight } from "lucide-react";
 import {
   collection, query, where, orderBy, getDocs, deleteDoc, doc,
   setDoc, updateDoc, serverTimestamp, Timestamp, getCountFromServer,
@@ -97,7 +98,7 @@ export default function Dashboard({ user }) {
         <p style={{ color: "var(--muted)" }}>Sign in with Google to see your saved CVs and resumes.</p>
         <Link className="btn" to="/login">Sign in with Google</Link>
         <p style={{ marginTop: "1rem" }}>
-          <Link to="/builder?sample=1">Or try the builder without signing in →</Link>
+          <Link to="/builder?sample=1">Or try the builder without signing in <ArrowRight size={16} className="icon-inline" /></Link>
         </p>
       </div>
     );
@@ -113,7 +114,7 @@ export default function Dashboard({ user }) {
       <div className={`card plan-card ${isPro ? "pro" : ""}`} style={{ marginBottom: "1.5rem" }}>
         {isPro ? (
           <>
-            <h3 style={{ margin: 0 }}>⭐ Pro — active until {formatProUntil(profile)}</h3>
+            <h3 style={{ margin: 0 }}><Sparkles size={18} className="icon-inline" /> Pro — active until {formatProUntil(profile)}</h3>
             <p style={{ margin: "0.4rem 0 0" }}>You can use all 20 templates and all 20 colours.</p>
           </>
         ) : (
@@ -338,7 +339,7 @@ export function Superadmin({ user }) {
                 <td>{u.displayName || "—"}</td>
                 <td>{u.email || "—"}</td>
                 <td>{u.proUntil && u.proUntil.toDate && u.proUntil.toDate() > new Date()
-                  ? `⭐ Pro until ${u.proUntil.toDate().toLocaleDateString()}` : "Free"}</td>
+                  ? (<><Sparkles size={14} className="icon-inline" /> Pro until {u.proUntil.toDate().toLocaleDateString()}</>) : "Free"}</td>
                 <td>{fmtTime(u.createdAt)}</td>
                 <td>{fmtTime(u.lastSeen)}</td>
               </tr>

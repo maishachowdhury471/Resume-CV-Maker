@@ -8,6 +8,7 @@
 // headings and real words — so each of the 20 cards looks like its own
 // template at a glance. The lock overlay shows when a Pro template is
 // locked for the viewer.
+import { Lock } from "lucide-react";
 import { sampleForTemplate } from "../data";
 
 const SHORT_SKILLS = (skills) => skills.filter((s) => s.length <= 16).slice(0, 5);
@@ -263,7 +264,7 @@ export default function TemplateMini({ t, locked }) {
           </div>
         </>
       )}
-      {locked && <div className="lock-overlay">🔒 Pro</div>}
+      {locked && <div className="lock-overlay"><Lock size={20} /> Pro</div>}
     </div>
   );
 }

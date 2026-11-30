@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { Sparkles, Sun, Moon, Menu, X, ChevronDown } from "lucide-react";
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -25,8 +26,8 @@ import ProfileSettings from "./components/ProfileSettings";
 // and no standalone theme button for signed-in users: the dark/light
 // switch lives on the Profile Settings page instead. Guests have no
 // profile dropdown and no Profile Settings page, so they keep the
-// icon-only theme toggle in the header (a moon in light mode, a sun
-// in dark mode).
+// icon-only theme toggle in the header (a Moon icon in light mode,
+// a Sun icon in dark mode).
 function Header({ user, profile, theme, toggleTheme }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -73,7 +74,7 @@ function Header({ user, profile, theme, toggleTheme }) {
           {isAdmin && <Link to="/superadmin">Superadmin</Link>}
         </nav>
         <div className="nav-actions">
-          <Link className="btn small bkash-btn" to="/pro" onClick={closeMenus}>⭐ Go Pro</Link>
+          <Link className="btn small bkash-btn" to="/pro" onClick={closeMenus}><Sparkles size={16} /> Go Pro</Link>
           {!user && (
             <button
               className="btn icon theme-btn"
@@ -81,7 +82,7 @@ function Header({ user, profile, theme, toggleTheme }) {
               aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
               title={theme === "dark" ? "Light mode" : "Dark mode"}
             >
-              {theme === "dark" ? "☀️" : "🌙"}
+              {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
             </button>
           )}
           {user ? (
@@ -99,7 +100,7 @@ function Header({ user, profile, theme, toggleTheme }) {
                   <span className="avatar-fallback">{initial}</span>
                 )}
                 <span className="profile-name">{shownName}</span>
-                <span className="caret">▾</span>
+                <ChevronDown size={14} className="caret" />
               </button>
               {profileOpen && (
                 <div className="profile-menu" role="menu">
@@ -134,7 +135,7 @@ function Header({ user, profile, theme, toggleTheme }) {
             aria-label="Menu"
             aria-expanded={menuOpen}
           >
-            {menuOpen ? "✕" : "☰"}
+            {menuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
       </div>

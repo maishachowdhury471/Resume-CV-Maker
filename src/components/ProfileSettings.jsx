@@ -5,6 +5,7 @@
 // them can never break Superadmin access.
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { Sun, Moon } from "lucide-react";
 import { updateProfile } from "firebase/auth";
 import {
   doc, getDoc, setDoc, updateDoc, deleteField, writeBatch, serverTimestamp,
@@ -159,7 +160,7 @@ export default function ProfileSettings({ user, theme, toggleTheme }) {
             aria-pressed={theme === "light"}
             onClick={() => { if (theme !== "light") toggleTheme(); }}
           >
-            ☀️ Light
+            <Sun size={17} /> Light
           </button>
           <button
             type="button"
@@ -167,7 +168,7 @@ export default function ProfileSettings({ user, theme, toggleTheme }) {
             aria-pressed={theme === "dark"}
             onClick={() => { if (theme !== "dark") toggleTheme(); }}
           >
-            🌙 Dark
+            <Moon size={17} /> Dark
           </button>
         </div>
         <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", marginTop: "1.4rem" }}>

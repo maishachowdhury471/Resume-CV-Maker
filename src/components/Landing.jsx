@@ -1,5 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import {
+  ArrowRight, ArrowDown, BadgeCheck, Lock, LockOpen, Palette, Sparkles,
+  FileText, PenLine, Smartphone, Save, CircleCheck, SquareCheck, Plus,
+} from "lucide-react";
 import { TEMPLATES, TIPS, CHECKLIST, QUIZ_QUESTIONS } from "../data";
 import { isFreeTemplate } from "../pro";
 import TemplateMini from "./TemplateMini";
@@ -34,12 +38,12 @@ const FAQ = [
 ];
 
 const BENEFITS = [
-  { icon: "💯", title: "100% Free to try", text: "Try the builder and the 4 free templates without paying anything." },
-  { icon: "🔓", title: "No login needed to try", text: "Start building right away. Sign in with Google only when you want to save." },
-  { icon: "🎨", title: "4 free templates", text: "4 templates are free and fully editable. Pick a design you like." },
-  { icon: "⭐", title: "Pro unlocks all 20", text: "Pro (৳199/month) unlocks all 20 templates and all 20 colours." },
-  { icon: "📄", title: "PDF download", text: "One click downloads a clean PDF named after you." },
-  { icon: "📱", title: "Works on phone & computer", text: "Build your CV on your phone or your computer — it works on both." },
+  { icon: BadgeCheck, title: "100% Free to try", text: "Try the builder and the 4 free templates without paying anything." },
+  { icon: LockOpen, title: "No login needed to try", text: "Start building right away. Sign in with Google only when you want to save." },
+  { icon: Palette, title: "4 free templates", text: "4 templates are free and fully editable. Pick a design you like." },
+  { icon: Sparkles, title: "Pro unlocks all 20", text: "Pro (৳199/month) unlocks all 20 templates and all 20 colours." },
+  { icon: FileText, title: "PDF download", text: "One click downloads a clean PDF named after you." },
+  { icon: Smartphone, title: "Works on phone & computer", text: "Build your CV on your phone or your computer — it works on both." },
 ];
 
 export default function Landing({ user }) {
@@ -88,7 +92,7 @@ export default function Landing({ user }) {
             4 templates are free — Pro (৳199/month) unlocks all 20.
           </p>
           <div className="hero-cta ld-hero-cta">
-            <button className="ld-btn ld-btn-primary" onClick={() => navigate("/builder?sample=1")}>Start with a sample →</button>
+            <button className="ld-btn ld-btn-primary" onClick={() => navigate("/builder?sample=1")}>Start with a sample <ArrowRight size={18} className="icon-inline" /></button>
             <button className="ld-btn ld-btn-ghost" onClick={() => navigate("/builder")}>Start from scratch</button>
           </div>
           <div className="ld-stats">
@@ -104,7 +108,7 @@ export default function Landing({ user }) {
             <span className="badge">PDF download</span>
             <span className="badge">Works on phone &amp; computer</span>
           </div>
-          <a className="ld-scroll" href="#why" aria-label="Scroll down to see more">↓</a>
+          <a className="ld-scroll" href="#why" aria-label="Scroll down to see more"><ArrowDown size={20} /></a>
         </section>
       </div>
 
@@ -116,7 +120,7 @@ export default function Landing({ user }) {
           <div className="ld-benefits">
             {BENEFITS.map((b) => (
               <div className="card ld-benefit" key={b.title}>
-                <div className="num">{b.icon}</div>
+                <div className="num"><b.icon size={30} /></div>
                 <h3>{b.title}</h3>
                 <p>{b.text}</p>
               </div>
@@ -133,7 +137,7 @@ export default function Landing({ user }) {
           <div className="card quiz fade-up">
             {result ? (
               <div className="quiz-result">
-                <div style={{ fontSize: "2.4rem" }}>{result.pick === "CV" ? "📄" : "📝"}</div>
+                <div style={{ color: "var(--accent)", lineHeight: 1 }}>{result.pick === "CV" ? <FileText size={38} /> : <PenLine size={38} />}</div>
                 <h3>You need a {result.pick}!</h3>
                 <p style={{ color: "var(--muted)", lineHeight: 1.6 }}>
                   {result.pick === "CV"
@@ -141,7 +145,7 @@ export default function Landing({ user }) {
                     : "A Resume is short and sharp — exactly one page that shows only what matters for this job. It is the right choice for your first job, internships and company jobs."}
                 </p>
                 <button className="ld-btn ld-btn-green" onClick={() => navigate(`/builder?type=${result.pick}&template=${result.tpl}`)}>
-                  Build my {result.pick} with the matching template →
+                  Build my {result.pick} with the matching template <ArrowRight size={18} className="icon-inline" />
                 </button>
                 <div style={{ marginTop: "0.8rem" }}>
                   <button className="btn ghost small" onClick={restartQuiz}>Answer again</button>
@@ -167,7 +171,7 @@ export default function Landing({ user }) {
           <p className="sub">They look similar, but they are used for different jobs. Here is the simple version.</p>
           <div className="compare">
             <div className="cv-col">
-              <h3>📄 CV — Curriculum Vitae</h3>
+              <h3><FileText size={20} className="icon-inline" /> CV — Curriculum Vitae</h3>
               <ul>
                 <li>Long and detailed — 2 to 4 pages</li>
                 <li>Shows everything: all education, jobs, research, awards</li>
@@ -176,7 +180,7 @@ export default function Landing({ user }) {
               </ul>
             </div>
             <div className="res-col">
-              <h3>📝 Resume</h3>
+              <h3><PenLine size={20} className="icon-inline" /> Resume</h3>
               <ul>
                 <li>Short and focused — exactly 1 page</li>
                 <li>Shows only what matters for this one job</li>
@@ -216,7 +220,7 @@ export default function Landing({ user }) {
                     {isFreeTemplate(t.id) ? (
                       <span className="free-badge">FREE</span>
                     ) : (
-                      <span className="pro-badge">🔒 PRO</span>
+                      <span className="pro-badge"><Lock size={12} /> PRO</span>
                     )}
                     <h3>{t.name}</h3>
                     <p>{t.desc}</p>
@@ -239,12 +243,12 @@ export default function Landing({ user }) {
           <h2>How it works</h2>
           <p className="sub">From blank page to a ready PDF in 4 easy steps.</p>
           <div className="grid-3">
-            <div className="card"><div className="num">1️⃣</div><h3>Pick a template</h3><p>Choose one of 4 free designs, or go Pro to unlock all 20 — and pick a colour you like. CV or Resume — your choice.</p></div>
-            <div className="card"><div className="num">2️⃣</div><h3>Fill in 8 simple steps</h3><p>Every field has an example, so you always know what to write. Add education, skills and projects.</p></div>
-            <div className="card"><div className="num">3️⃣</div><h3>Watch it grow live</h3><p>Your A4 preview updates as you type, with a CV Strength meter that tells you what is missing.</p></div>
-            <div className="card"><div className="num">4️⃣</div><h3>Download the PDF</h3><p>One click downloads a clean PDF named after you — ready to send to any employer.</p></div>
-            <div className="card"><div className="num">💾</div><h3>Save &amp; come back</h3><p>Sign in with Google and your CVs are saved in your own dashboard. Edit, duplicate or delete anytime.</p></div>
-            <div className="card"><div className="num">✅</div><h3>Check before sending</h3><p>Use the pre-send checklist so no spelling mistake or missing phone number slips through.</p></div>
+            <div className="card"><div className="num">1</div><h3>Pick a template</h3><p>Choose one of 4 free designs, or go Pro to unlock all 20 — and pick a colour you like. CV or Resume — your choice.</p></div>
+            <div className="card"><div className="num">2</div><h3>Fill in 8 simple steps</h3><p>Every field has an example, so you always know what to write. Add education, skills and projects.</p></div>
+            <div className="card"><div className="num">3</div><h3>Watch it grow live</h3><p>Your A4 preview updates as you type, with a CV Strength meter that tells you what is missing.</p></div>
+            <div className="card"><div className="num">4</div><h3>Download the PDF</h3><p>One click downloads a clean PDF named after you — ready to send to any employer.</p></div>
+            <div className="card"><div className="num"><Save size={28} /></div><h3>Save &amp; come back</h3><p>Sign in with Google and your CVs are saved in your own dashboard. Edit, duplicate or delete anytime.</p></div>
+            <div className="card"><div className="num"><CircleCheck size={28} /></div><h3>Check before sending</h3><p>Use the pre-send checklist so no spelling mistake or missing phone number slips through.</p></div>
           </div>
         </div>
       </section>
@@ -279,7 +283,7 @@ export default function Landing({ user }) {
                   aria-expanded={faqOpen === i}
                 >
                   <span>{f.q}</span>
-                  <span className="ld-faq-arrow" aria-hidden="true">+</span>
+                  <span className="ld-faq-arrow" aria-hidden="true"><Plus size={18} /></span>
                 </button>
                 {faqOpen === i && <p className="ld-faq-a">{f.a}</p>}
               </div>
@@ -295,11 +299,11 @@ export default function Landing({ user }) {
           <p className="sub">Run through this list every time you send your CV.</p>
           <div className="card" style={{ maxWidth: 640, margin: "0 auto" }}>
             {CHECKLIST.map((c, i) => (
-              <p key={i} style={{ margin: "0.6rem 0" }}>☑️ {c}</p>
+              <p key={i} style={{ margin: "0.6rem 0" }}><SquareCheck size={18} color="var(--accent)" className="icon-inline" /> {c}</p>
             ))}
           </div>
           <div style={{ textAlign: "center", marginTop: "2rem" }}>
-            <Link className="ld-btn ld-btn-green" to="/builder?sample=1">Try the sample CV now →</Link>
+            <Link className="ld-btn ld-btn-green" to="/builder?sample=1">Try the sample CV now <ArrowRight size={18} className="icon-inline" /></Link>
             {!user && <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>No account needed to try. Sign in with Google only when you want to save.</p>}
           </div>
         </div>
@@ -309,12 +313,12 @@ export default function Landing({ user }) {
       <section className="ld-band ld-band--cream">
         <div className="section container">
           <div className="card pro-banner ld-pro fade-up" style={{ textAlign: "center" }}>
-            <h2 style={{ marginTop: 0 }}>⭐ Go Pro — ৳199 / month</h2>
+            <h2 style={{ marginTop: 0 }}><Sparkles size={22} className="icon-inline" /> Go Pro — ৳199 / month</h2>
             <p className="sub" style={{ marginBottom: "1.2rem" }}>
               4 templates are free. Pro unlocks all 20 templates and all 20 colours for 1 month.
               Pay with bKash Send Money — no card needed.
             </p>
-            <button className="btn bkash-btn" onClick={() => navigate("/pro")}>See Pro &amp; pay with bKash →</button>
+            <button className="btn bkash-btn" onClick={() => navigate("/pro")}>See Pro &amp; pay with bKash <ArrowRight size={18} className="icon-inline" /></button>
           </div>
         </div>
       </section>
@@ -325,7 +329,7 @@ export default function Landing({ user }) {
           <h2>Ready to build your CV?</h2>
           <p>Pick a template, fill in 8 simple steps, and download your PDF — free to try.</p>
           <div className="hero-cta ld-hero-cta">
-            <button className="ld-btn ld-btn-primary" onClick={() => navigate("/builder?sample=1")}>Start with a sample →</button>
+            <button className="ld-btn ld-btn-primary" onClick={() => navigate("/builder?sample=1")}>Start with a sample <ArrowRight size={18} className="icon-inline" /></button>
             <button className="ld-btn ld-btn-ghost" onClick={() => navigate("/builder")}>Start from scratch</button>
           </div>
         </section>

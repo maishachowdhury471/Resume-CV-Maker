@@ -8,6 +8,7 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { Sparkles, Check, CircleCheck, ArrowRight } from "lucide-react";
 import {
   collection, query, where, orderBy, getDocs, addDoc, serverTimestamp,
 } from "firebase/firestore";
@@ -98,7 +99,7 @@ export default function Pro({ user }) {
         Resume CV Maker — the money is sent with bKash Send Money, inside
         your own bKash app. We never ask for your bKash PIN or password.</p>
         {user && isPro && (
-          <p className="pro-active">⭐ You are Pro until {formatProUntil(profile)}.</p>
+          <p className="pro-active"><Sparkles size={18} className="icon-inline" /> You are Pro until {formatProUntil(profile)}.</p>
         )}
       </div>
 
@@ -123,11 +124,11 @@ export default function Pro({ user }) {
           <ol className="bkash-steps">
             <li>
               <strong>Step 1 — Send ৳{PRO_PRICE_BDT}</strong><br />
-              Open your bKash app → Send Money → send ৳{PRO_PRICE_BDT} to this number:
+              Open your bKash app <ArrowRight size={14} className="icon-inline" /> Send Money <ArrowRight size={14} className="icon-inline" /> send ৳{PRO_PRICE_BDT} to this number:
               <div className="bkash-number">
                 {BKASH_NUMBER}
                 <button type="button" className="btn small" onClick={copyNumber}>
-                  {copied ? "Copied ✓" : "Copy"}
+                  {copied ? (<><Check size={14} className="icon-inline" /> Copied</>) : "Copy"}
                 </button>
               </div>
             </li>
@@ -151,7 +152,7 @@ export default function Pro({ user }) {
             </div>
           ) : done ? (
             <div className="notice">
-              ✅ Request sent! We will check your payment and approve it.
+              <CircleCheck size={18} color="var(--accent)" className="icon-inline" /> Request sent! We will check your payment and approve it.
               You will see Pro on your dashboard once it is approved.
               <br />
               <button className="btn ghost small" style={{ marginTop: "0.8rem" }} onClick={() => setDone(false)}>

@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
+import { Check, Lock, ArrowLeft, ArrowRight } from "lucide-react";
 import { db } from "../firebase";
 import { TEMPLATES, TEMPLATE_COLOURS, emptyData, SAMPLE_DATA, RONI_CV_DATA, ALL_SAMPLES, sampleForTemplate, cloneData, strengthScore, fileNameFor, CHECKLIST } from "../data";
 import TemplateMini from "./TemplateMini";
@@ -233,7 +234,7 @@ export default function Builder({ user }) {
         id = ref.id;
         navigate(`/builder?id=${id}`, { replace: true });
       }
-      setSaveStatus("Saved ✓ " + new Date().toLocaleTimeString());
+      setSaveStatus("Saved " + new Date().toLocaleTimeString());
       return id;
     } catch (e) {
       setSaveStatus("");
@@ -257,7 +258,7 @@ export default function Builder({ user }) {
           data,
           updatedAt: serverTimestamp(),
         });
-        setSaveStatus("Autosaved ✓ " + new Date().toLocaleTimeString());
+        setSaveStatus("Autosaved " + new Date().toLocaleTimeString());
       } catch {
         setSaveStatus("Autosave failed — press Save.");
       }
@@ -421,7 +422,7 @@ export default function Builder({ user }) {
             ))}
             {proPrompt && (
               <div className="notice pro-prompt" style={{ marginTop: "0.8rem" }}>
-                🔒 <strong>{proPrompt.name}</strong> is a Pro template.
+                <Lock size={16} className="icon-inline" /> <strong>{proPrompt.name}</strong> is a Pro template.
                 Upgrade to Pro — ৳199/month — to use all 20 templates.
                 <div style={{ marginTop: "0.6rem", display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
                   <button className="btn small bkash-btn" onClick={() => navigate("/pro")}>See Pro — ৳199/month</button>
@@ -681,11 +682,11 @@ export default function Builder({ user }) {
             )}
 
             <div className="step-nav">
-              <button className="btn ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>← Back</button>
+              <button className="btn ghost" disabled={step === 0} onClick={() => setStep(step - 1)}><ArrowLeft size={16} className="icon-inline" /> Back</button>
               {step < STEPS.length - 1 ? (
-                <button className="btn" onClick={() => setStep(step + 1)}>Next →</button>
+                <button className="btn" onClick={() => setStep(step + 1)}>Next <ArrowRight size={16} className="icon-inline" /></button>
               ) : (
-                <button className="btn" onClick={() => setShowChecklist(true)}>Finish — check before sending ✓</button>
+                <button className="btn" onClick={() => setShowChecklist(true)}>Finish — check before sending <Check size={16} className="icon-inline" /></button>
               )}
             </div>
 
@@ -717,7 +718,12 @@ export default function Builder({ user }) {
           <div style={{ display: "flex", gap: "0.6rem", alignItems: "center", flexWrap: "wrap", marginBottom: "0.8rem" }}>
             <strong>Live preview — {docType} (A4)</strong>
             <span className={`page-count ${overLimit ? "over" : ""}`}>{pageLabel(docType, pageInfo.total)}</span>
-            <span className="save-status">{saveStatus}</span>
+            <span className="save-status">
+              {(saveStatus.startsWith("Saved") || saveStatus.startsWith("Autosaved")) && (
+                <Check size={14} className="icon-inline" />
+              )}{" "}
+              {saveStatus}
+            </span>
             <span style={{ marginLeft: "auto", display: "flex", gap: "0.5rem" }}>
               <button className="btn ghost small" onClick={saveNow}>Save</button>
               <button className="btn small" onClick={downloadPdf} disabled={downloading || overLimit}>
