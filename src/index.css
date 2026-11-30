@@ -327,9 +327,59 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 table.tbl th, table.tbl td { text-align: left; padding: 0.6rem; border-bottom: 1px solid var(--border); }
 table.tbl th { color: var(--muted); }
 
-/* Footer */
-.footer { border-top: 1px solid var(--border); text-align: center; padding: 2rem 1rem; color: var(--muted); line-height: 1.8; margin-top: 2rem; }
-.footer strong { color: var(--text); }
+/* ---- Scenic footer (Maisha, 2026-11-30): dark-green mountain +
+   pine-forest landscape with a watchtower, like the TrafficBot
+   reference, drawn as inline SVG. The landscape fills the footer;
+   the content columns sit over the dark forest at its bottom.
+   On phones the scene becomes a fixed-height band on top and the
+   columns stack below it on solid dark green. The footer is a
+   normal flex child (sticky footer), never position: fixed. ---- */
+.footer { margin-top: 0; padding: 0; border-top: none; text-align: left; color: #d7ead9; line-height: 1.6; background: #0b3d22; }
+.footer strong { color: #fff; }
+.footer-scene { position: relative; overflow: hidden; }
+.footer-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.footer-inner { position: relative; padding: 3.4rem 1rem 2.4rem; }
+.footer-cols { display: grid; grid-template-columns: 1.5fr 0.8fr 1fr 1.1fr; gap: 2.2rem; }
+.footer-col h4 {
+  font-family: var(--font-head); font-weight: 400; font-size: 1.15rem; color: #fff;
+  margin: 0 0 0.9rem; padding-bottom: 0.55rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.45);
+}
+.footer-col ul { list-style: none; margin: 0; padding: 0; }
+.footer-col li { margin: 0.5rem 0; }
+.footer-col a { color: #cfe8d8; }
+.footer-col a:hover { color: #fff; text-decoration: underline; }
+.footer-logo { display: flex; align-items: center; gap: 0.55rem; font-weight: 800; font-size: 1.12rem; color: #fff; margin-bottom: 0.8rem; }
+.footer-logo img { width: 34px; height: 34px; }
+.footer-logo b { color: #86efac; }
+.footer-brand p { margin: 0; color: #cfe8d8; font-size: 0.95rem; line-height: 1.65; max-width: 340px; }
+.footer-social { display: flex; gap: 0.6rem; margin-top: 1.1rem; }
+.footer-social a {
+  width: 38px; height: 38px; border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  display: inline-flex; align-items: center; justify-content: center; color: #fff;
+}
+.footer-social a:hover { background: rgba(255, 255, 255, 0.14); text-decoration: none; }
+.footer-contact li { display: flex; gap: 0.55rem; align-items: center; }
+.footer-contact a { word-break: break-all; }
+.footer-bar { background: #071f14; }
+.footer-bar-inner {
+  display: flex; justify-content: space-between; align-items: center; gap: 0.6rem 1.5rem; flex-wrap: wrap;
+  padding: 0.95rem 1rem; font-size: 0.9rem; color: #a8cbb2;
+}
+.footer-bar-inner strong { color: #fff; }
+
+/* Info pages — About / Privacy / Terms: one readable column. */
+.info-page { max-width: 780px; }
+.info-page h1 { font-size: clamp(1.9rem, 4.5vw, 2.6rem); margin: 0 0 0.6rem; }
+.info-page h2 { text-align: left; margin: 1.9rem 0 0.5rem; font-size: 1.45rem; }
+.info-page p { line-height: 1.7; margin: 0.5rem 0; }
+.info-lead { font-size: 1.12rem; color: var(--muted); line-height: 1.6; }
+.info-updated { color: var(--muted); font-size: 0.88rem; }
+.info-list { line-height: 1.8; padding-left: 1.3rem; margin: 0.5rem 0; }
+.info-list li { margin-bottom: 0.45rem; }
+.info-contact { margin-top: 1.8rem; }
+.info-contact p { display: flex; gap: 0.5rem; align-items: center; }
 
 /* Toast / notice */
 .notice { background: var(--accent-soft); border: 1px solid var(--accent); color: var(--text); border-radius: 12px; padding: 0.9rem 1.1rem; margin: 1rem 0; line-height: 1.6; }
@@ -429,7 +479,11 @@ img { max-width: 100%; }
   .doc-actions .btn { flex: 1 1 40%; justify-content: center; }
   .quiz-result { padding: 1rem 0.4rem; }
   .compare .cv-col, .compare .res-col { padding: 1.1rem; }
-  .footer { padding: 1.6rem 1rem; font-size: 0.92rem; }
+  .footer-inner { padding: 1.8rem 0.9rem; }
+  .footer-cols { grid-template-columns: 1fr; gap: 1.6rem; }
+  .footer-svg { position: static; height: 190px; }
+  .footer-brand p { max-width: none; }
+  .footer-bar-inner { justify-content: center; text-align: center; }
   .login-wrap { padding: 1.5rem 0.9rem; min-height: calc(100vh - 200px); }
   .login-card { padding: 2.1rem 1.4rem 1.9rem; border-radius: 18px; }
   .login-card h1 { font-size: 1.3rem; }
@@ -618,9 +672,11 @@ img { max-width: 100%; }
 .ld-cta p { color: rgba(255, 255, 255, 0.85); margin: 0 auto 1.6rem; max-width: 520px; line-height: 1.6; }
 .ld-cta .hero-cta { justify-content: center; }
 
-/* Footer — dark green band */
-.footer { background: #0b3d22; color: #cfe8d8; border-top: none; margin-top: 0; }
-.footer strong { color: #fff; }
+/* Footer band colour is set by the scenic footer rules above. */
+@media (max-width: 900px) and (min-width: 601px) {
+  .footer-cols { grid-template-columns: 1fr 1fr; gap: 1.8rem; }
+  .footer-inner { padding-top: 2.6rem; }
+}
 
 @media (max-width: 900px) {
   .ld-benefits { grid-template-columns: repeat(2, 1fr); }

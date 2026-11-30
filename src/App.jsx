@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
-import { Sparkles, Sun, Moon, Menu, X, ChevronDown } from "lucide-react";
+import { Sparkles, Sun, Moon, Menu, X, ChevronDown, Mail, Phone } from "lucide-react";
+import { FaGithub, FaLinkedin, FaFacebookF, FaInstagram } from "react-icons/fa";
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -17,6 +18,9 @@ import Dashboard, { Superadmin } from "./components/Dashboard";
 import Login from "./components/Login";
 import Pro from "./components/Pro";
 import ProfileSettings from "./components/ProfileSettings";
+import About from "./components/About";
+import Privacy from "./components/Privacy";
+import Terms from "./components/Terms";
 
 // Premium navbar: one clean row, sticky. Desktop shows the links inline.
 // On phones the links move into a hamburger menu, so the bar never wraps
@@ -153,10 +157,118 @@ function Header({ user, profile, theme, toggleTheme }) {
   );
 }
 
+// Scenic footer (Maisha, 2026-11-30): dark-green mountain + pine-forest
+// landscape with a watchtower, like the TrafficBot reference — drawn
+// fresh as inline SVG (no copied image), with the site's own links,
+// social icons and contact details over it. The bottom bar stays dark.
+// The footer is a normal flex child (sticky footer), never fixed.
 function Footer() {
   return (
     <footer className="footer">
-      <div>Developed by Nabinur Islam Roni</div>
+      <div className="footer-scene">
+        <svg className="footer-svg" viewBox="0 0 1440 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <defs>
+            <g id="pine">
+              <path d="M0 -70 L9 -48 L4 -48 L12 -26 L6 -26 L16 0 L-16 0 L-6 -26 L-12 -26 L-4 -48 L-9 -48 Z" />
+              <rect x="-2.5" y="0" width="5" height="12" />
+            </g>
+          </defs>
+          <rect x="0" y="0" width="1440" height="340" fill="#eaf3ec" />
+          <path d="M0 150 L120 95 L260 140 L400 80 L560 135 L720 70 L880 130 L1020 85 L1180 140 L1300 95 L1440 135 V340 H0 Z" fill="#a9c2b2" />
+          <path d="M0 185 L140 130 L300 180 L470 120 L640 175 L820 125 L1000 180 L1160 135 L1300 175 L1440 140 V340 H0 Z" fill="#7ba58b" />
+          <path d="M0 220 L180 165 L360 210 L560 160 L760 215 L960 165 L1160 210 L1330 170 L1440 200 V340 H0 Z" fill="#4c7d60" />
+          <path d="M0 242 Q 720 226 1440 242 V340 H0 Z" fill="#16301f" />
+          <g stroke="#0d2115" strokeWidth="3.5" fill="none" strokeLinecap="round">
+            <path d="M548 252 L560 150 M600 252 L588 150" />
+            <path d="M552 225 L596 225 M556 198 L592 198 M560 172 L588 172" />
+            <path d="M548 252 L600 150 M600 252 L548 150" />
+          </g>
+          <g fill="#0d2115">
+            <rect x="546" y="118" width="56" height="34" rx="2" />
+            <path d="M542 118 L574 92 L606 118 Z" />
+            <rect x="556" y="126" width="8" height="10" />
+            <rect x="584" y="126" width="8" height="10" />
+          </g>
+          <path d="M600 130 Q 720 160 820 140" stroke="#0d2115" strokeWidth="1.5" fill="none" />
+          <g stroke="#1d3a28" strokeWidth="2" fill="none" strokeLinecap="round">
+            <path d="M660 78 q5 -5 10 0 q5 -5 10 0" />
+            <path d="M700 62 q4 -4 8 0 q4 -4 8 0" />
+            <path d="M740 88 q4 -4 8 0 q4 -4 8 0" />
+          </g>
+          <g fill="#1d4a2c">
+            <use href="#pine" transform="translate(40,268) scale(0.8)" />
+            <use href="#pine" transform="translate(180,262) scale(0.65)" />
+            <use href="#pine" transform="translate(330,266) scale(0.9)" />
+            <use href="#pine" transform="translate(470,260) scale(0.7)" />
+            <use href="#pine" transform="translate(700,264) scale(0.85)" />
+            <use href="#pine" transform="translate(880,260) scale(0.7)" />
+            <use href="#pine" transform="translate(1050,266) scale(0.9)" />
+            <use href="#pine" transform="translate(1230,262) scale(0.75)" />
+            <use href="#pine" transform="translate(1390,266) scale(0.85)" />
+          </g>
+          <g fill="#0d2115">
+            <use href="#pine" transform="translate(110,318) scale(1.3)" />
+            <use href="#pine" transform="translate(250,322) scale(1.05)" />
+            <use href="#pine" transform="translate(400,315) scale(1.45)" />
+            <use href="#pine" transform="translate(660,320) scale(1.2)" />
+            <use href="#pine" transform="translate(800,316) scale(1.5)" />
+            <use href="#pine" transform="translate(960,322) scale(1.1)" />
+            <use href="#pine" transform="translate(1120,318) scale(1.4)" />
+            <use href="#pine" transform="translate(1300,320) scale(1.2)" />
+            <use href="#pine" transform="translate(1420,318) scale(1.35)" />
+            <use href="#pine" transform="translate(20,322) scale(1.2)" />
+            <use href="#pine" transform="translate(520,326) scale(1.0)" />
+          </g>
+        </svg>
+        <div className="footer-inner container">
+          <div className="footer-cols">
+            <div className="footer-col footer-brand">
+              <Link className="footer-logo" to="/">
+                <img src="/favicon.svg" alt="CV &amp; Resume Maker logo" />
+                <span>CV <b>&amp;</b> Resume Maker</span>
+              </Link>
+              <p>Free CV &amp; Resume Maker for university students and freshers in Bangladesh — build a professional CV or resume in minutes, and download it as PDF.</p>
+              <div className="footer-social">
+                <a href="https://github.com/2210alphAroni/" target="_blank" rel="noreferrer" aria-label="GitHub"><FaGithub size={18} /></a>
+                <a href="https://www.linkedin.com/in/md-nabinur-islam-roni-46b894373" target="_blank" rel="noreferrer" aria-label="LinkedIn"><FaLinkedin size={18} /></a>
+                <a href="https://www.facebook.com/share/1B7qd9eyLP/" target="_blank" rel="noreferrer" aria-label="Facebook"><FaFacebookF size={18} /></a>
+                <a href="https://www.instagram.com/ronistorys" target="_blank" rel="noreferrer" aria-label="Instagram"><FaInstagram size={18} /></a>
+              </div>
+            </div>
+            <div className="footer-col">
+              <h4>Links</h4>
+              <ul>
+                <li><Link to="/">Home</Link></li>
+                <li><Link to="/builder">Builder</Link></li>
+                <li><Link to="/dashboard">My Dashboard</Link></li>
+                <li><Link to="/pro">Go Pro</Link></li>
+              </ul>
+            </div>
+            <div className="footer-col">
+              <h4>Legal</h4>
+              <ul>
+                <li><Link to="/about">About Us</Link></li>
+                <li><Link to="/privacy">Privacy Policy</Link></li>
+                <li><Link to="/terms">Terms &amp; Conditions</Link></li>
+                <li><Link to="/pro">Pro Rules</Link></li>
+              </ul>
+            </div>
+            <div className="footer-col">
+              <h4>Contact</h4>
+              <ul className="footer-contact">
+                <li><Mail size={16} className="icon-inline" /> <a href="mailto:nabinuri80@gmail.com">nabinuri80@gmail.com</a></li>
+                <li><Phone size={16} className="icon-inline" /> <a href="tel:+8801727687830">01727687830</a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="footer-bar">
+        <div className="container footer-bar-inner">
+          <span>© 2026 Resume CV Maker BD. All rights reserved.</span>
+          <span>Developed by <strong>Nabinur Islam Roni</strong></span>
+        </div>
+      </div>
     </footer>
   );
 }
@@ -247,6 +359,9 @@ export default function App() {
               <Route path="/pro" element={<Pro user={user} />} />
               <Route path="/dashboard" element={<Dashboard user={user} />} />
               <Route path="/profile" element={<ProfileSettings user={user} theme={theme} toggleTheme={toggleTheme} />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/terms" element={<Terms />} />
               <Route path="/superadmin" element={<Superadmin user={user} />} />
               <Route path="*" element={<Landing user={user} />} />
             </Routes>

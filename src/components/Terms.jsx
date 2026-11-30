@@ -1,0 +1,84 @@
+// Terms & Conditions (/terms) — free use, Pro rules (manual bKash,
+// ৳199/month, 30 days from approval, no refunds after approval),
+// ownership of user content, fair use. Only the real site rules.
+
+import { Link } from "react-router-dom";
+import { Mail, Phone } from "lucide-react";
+
+export default function Terms() {
+  return (
+    <div className="container section info-page fade-up">
+      <h1>Terms &amp; Conditions</h1>
+      <p className="info-lead">
+        By using Resume CV Maker BD, you agree to these terms. They are
+        written in plain words — please read them once.
+      </p>
+      <p className="info-updated">Last updated: 30 November 2026</p>
+
+      <h2>Free use</h2>
+      <p>
+        The site is free to use. The free plan includes 4 templates
+        (Classic Green, Modern Blue, Resume Modern and Resume Classic) and
+        you can build, save and download as many CVs as you like with them.
+        Sign-in is with Google only.
+      </p>
+
+      <h2>Pro — ৳199 / month</h2>
+      <ul className="info-list">
+        <li>Pro unlocks all 20 templates and all 20 template colours.</li>
+        <li>
+          Payment is manual: send ৳199 with bKash Send Money to{" "}
+          <strong>01727687830</strong>, then enter your TrxID (transaction
+          ID) and the number you sent from on the{" "}
+          <Link to="/pro">Go Pro</Link> page.
+        </li>
+        <li>
+          The site owner checks the payment and approves it. Your account
+          becomes Pro for <strong>30 days from approval</strong>.
+        </li>
+        <li>
+          There is no auto-renew — Pro simply ends after 30 days unless you
+          pay again.
+        </li>
+        <li>
+          No refunds after approval: once your Pro account is approved and
+          active, the payment cannot be refunded.
+        </li>
+        <li>We never ask for your bKash PIN or password.</li>
+      </ul>
+
+      <h2>Your content</h2>
+      <p>
+        The CVs and resumes you create belong to you. You are responsible
+        for the information in them — it must be true and it must be yours.
+        Do not upload false information, and do not upload someone
+        else&apos;s personal data without their permission.
+      </p>
+
+      <h2>Fair use</h2>
+      <p>
+        Do not misuse the site — do not try to break it, abuse the payment
+        system, or submit fake payment requests. Accounts that abuse the
+        site may be blocked.
+      </p>
+
+      <h2>The service</h2>
+      <p>
+        The site is provided as-is. We work to keep it running and free of
+        errors, but we cannot promise it will never be down or that every
+        feature will always work. Features and prices may change; the terms
+        on this page will be updated when they do.
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        <Mail size={16} className="icon-inline" />{" "}
+        <a href="mailto:nabinuri80@gmail.com">nabinuri80@gmail.com</a>
+      </p>
+      <p>
+        <Phone size={16} className="icon-inline" />{" "}
+        <a href="tel:+8801727687830">01727687830</a>
+      </p>
+    </div>
+  );
+}
