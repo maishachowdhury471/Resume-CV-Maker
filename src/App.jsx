@@ -166,10 +166,33 @@ function Header({ user, profile, theme, toggleTheme }) {
 function WhatsAppButton() {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
-    const onScroll = () => setVisible(window.scrollY > 100);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    // Read the live scroll position directly on every check — no
+    // throttling/debounce, so the final state of any scroll is never lost.
+    const update = () => setVisible(window.scrollY > 100);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    // "scrollend" fires when a scroll finishes — including a smooth
+    // keyboard scroll (Home key) whose intermediate scroll events the
+    // browser may coalesce or drop. It re-checks the final position.
+    window.addEventListener("scrollend", update);
+    // Keys that move the page start a smooth scroll (html has
+    // scroll-behavior: smooth), so the jump to the top takes a few
+    // hundred ms. Re-check after the animation, so a dropped scroll
+    // event can never leave the button stuck visible at the top.
+    let timer = 0;
+    const onKey = (e) => {
+      if (!["Home", "End", "PageUp", "PageDown", " ", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+      window.clearTimeout(timer);
+      requestAnimationFrame(update);
+      timer = window.setTimeout(update, 400);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("scrollend", update);
+      window.removeEventListener("keydown", onKey);
+      window.clearTimeout(timer);
+    };
   }, []);
   return (
     <a
