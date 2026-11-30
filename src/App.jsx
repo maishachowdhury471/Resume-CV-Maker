@@ -224,25 +224,29 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <Header user={user} profile={profile} theme={theme} toggleTheme={toggleTheme} />
-      {authError && (
-        <div className="container"><div className="error-box">{authError}</div></div>
-      )}
-      {!authReady ? (
-        <div className="container section"><p>Loading…</p></div>
-      ) : (
-        <Routes>
-          <Route path="/" element={<Landing user={user} />} />
-          <Route path="/login" element={<Login user={user} signIn={signIn} authError={authError} />} />
-          <Route path="/builder" element={<Builder user={user} />} />
-          <Route path="/pro" element={<Pro user={user} />} />
-          <Route path="/dashboard" element={<Dashboard user={user} />} />
-          <Route path="/profile" element={<ProfileSettings user={user} />} />
-          <Route path="/superadmin" element={<Superadmin user={user} />} />
-          <Route path="*" element={<Landing user={user} />} />
-        </Routes>
-      )}
-      <Footer />
+      <div className="app-shell">
+        <Header user={user} profile={profile} theme={theme} toggleTheme={toggleTheme} />
+        <main className="app-main">
+          {authError && (
+            <div className="container"><div className="error-box">{authError}</div></div>
+          )}
+          {!authReady ? (
+            <div className="container section"><p>Loading…</p></div>
+          ) : (
+            <Routes>
+              <Route path="/" element={<Landing user={user} />} />
+              <Route path="/login" element={<Login user={user} signIn={signIn} authError={authError} />} />
+              <Route path="/builder" element={<Builder user={user} />} />
+              <Route path="/pro" element={<Pro user={user} />} />
+              <Route path="/dashboard" element={<Dashboard user={user} />} />
+              <Route path="/profile" element={<ProfileSettings user={user} />} />
+              <Route path="/superadmin" element={<Superadmin user={user} />} />
+              <Route path="*" element={<Landing user={user} />} />
+            </Routes>
+          )}
+        </main>
+        <Footer />
+      </div>
     </BrowserRouter>
   );
 }

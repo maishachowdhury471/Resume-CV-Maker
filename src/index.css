@@ -12,7 +12,9 @@
   --success: #059669;
   --shadow: 0 10px 30px rgba(17, 24, 39, 0.08);
   --radius: 16px;
-  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-head: "DM Serif Display", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 [data-theme="dark"] {
   --bg: #0b1220;
@@ -35,6 +37,21 @@ body {
   color: var(--text);
   transition: background 0.3s, color 0.3s;
 }
+/* Sticky footer (Maisha, 2026-11-30): the footer always sits at the
+   bottom of the screen on short pages (/login, /pro, /profile) and
+   after the content on long pages. Flexbox, NOT position: fixed, so
+   it never floats over content or covers buttons. */
+.app-shell { display: flex; flex-direction: column; min-height: 100vh; }
+.app-main { flex: 1 0 auto; }
+.footer { flex: none; }
+/* Website headings — DM Serif Display at its natural weight (the font
+   only ships 400, so a heavy weight would be a fake bold). */
+h1, h2, h3 { font-family: var(--font-head); font-weight: 400; }
+/* CV content keeps its own fonts, exactly as before: the A4 sheet and
+   the template minis stay in Inter (serif templates still get Georgia
+   from their inline style, which wins over these rules). */
+.sheet, .tpl-mini { font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.sheet h1, .sheet h2, .sheet h3 { font-family: inherit; font-weight: 700; }
 a { color: var(--accent); text-decoration: none; }
 button { font-family: inherit; cursor: pointer; }
 input, textarea, select {
@@ -65,8 +82,12 @@ label .hint { display: block; font-weight: 400; color: var(--muted); font-size: 
 .logo img { width: 34px; height: 34px; }
 .logo span b { color: var(--accent); }
 .nav-desktop { display: flex; gap: 1.15rem; align-items: center; margin-left: 1.2rem; }
-.nav-desktop a { color: var(--text); font-weight: 600; font-size: 0.92rem; white-space: nowrap; }
+/* Header navigation — monospace, large (JetBrains Mono, Maisha's pick) */
+.nav-desktop a { color: var(--text); font-family: var(--font-mono); font-weight: 600; font-size: 1.1rem; white-space: nowrap; }
 .nav-desktop a:hover { color: var(--accent); }
+/* Header buttons (Go Pro, Sign in) match the monospace nav */
+.nav-actions .btn { font-family: var(--font-mono); }
+.nav-actions .btn.small { font-size: 0.95rem; }
 .nav-actions { display: flex; gap: 0.55rem; align-items: center; margin-left: auto; flex: none; }
 .theme-btn { width: 38px; height: 38px; padding: 0; border-radius: 50%; font-size: 1.05rem; }
 .profile { position: relative; }
@@ -79,7 +100,7 @@ label .hint { display: block; font-weight: 400; color: var(--muted); font-size: 
 .profile-menu-head { padding: 0.6rem 0.8rem 0.7rem; border-bottom: 1px solid var(--border); margin-bottom: 0.4rem; }
 .profile-menu-head strong { display: block; font-size: 0.95rem; }
 .profile-menu-head span { display: block; font-size: 0.82rem; color: var(--muted); word-break: break-all; margin-top: 2px; }
-.profile-menu a, .profile-signout { display: flex; align-items: center; gap: 0.55rem; width: 100%; padding: 0.6rem 0.8rem; border-radius: 9px; font-weight: 600; font-size: 0.92rem; color: var(--text); background: none; border: none; text-align: left; }
+.profile-menu a, .profile-signout { display: flex; align-items: center; gap: 0.55rem; width: 100%; padding: 0.6rem 0.8rem; border-radius: 9px; font-family: var(--font-mono); font-weight: 600; font-size: 1.05rem; color: var(--text); background: none; border: none; text-align: left; }
 .profile-menu a:hover, .profile-signout:hover { background: var(--surface-2); }
 .profile-signout { color: var(--danger); }
 .hamburger { display: none; width: 38px; height: 38px; padding: 0; border-radius: 10px; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); font-size: 1.15rem; align-items: center; justify-content: center; }
@@ -333,9 +354,9 @@ table.tbl th { color: var(--muted); }
   .profile-btn { padding: 0.2rem; }
   .signin-full { display: none; }
   .signin-short { display: inline; }
-  .nav-actions .btn.small { padding: 0.35rem 0.7rem; font-size: 0.8rem; }
+  .nav-actions .btn.small { padding: 0.35rem 0.7rem; font-size: 0.85rem; }
   .mobile-menu { display: flex; flex-direction: column; border-top: 1px solid var(--border); padding: 0.3rem 1rem 0.6rem; background: color-mix(in srgb, var(--surface) 97%, transparent); }
-  .mobile-menu a { padding: 0.65rem 0.4rem; font-weight: 700; font-size: 0.95rem; color: var(--text); border-bottom: 1px solid var(--border); }
+  .mobile-menu a { padding: 0.65rem 0.4rem; font-family: var(--font-mono); font-weight: 600; font-size: 1.05rem; color: var(--text); border-bottom: 1px solid var(--border); }
   .mobile-menu a:last-child { border-bottom: none; }
   .header-inner { gap: 0.6rem; }
   .logo { font-size: 1.02rem; }
@@ -474,7 +495,7 @@ img { max-width: 100%; }
 /* Landing section headings — big, bold, left-aligned like the reference */
 .landing .section h2 {
   font-size: clamp(1.9rem, 4.5vw, 2.9rem);
-  font-weight: 800;
+  font-weight: 400;
   letter-spacing: -0.02em;
   line-height: 1.12;
   text-align: left;
@@ -513,7 +534,7 @@ img { max-width: 100%; }
   font-size: clamp(2.4rem, 6vw, 4.4rem);
   line-height: 1.05;
   letter-spacing: -0.03em;
-  font-weight: 800;
+  font-weight: 400;
   color: #fff;
   margin: 0.7rem 0 1rem;
 }
