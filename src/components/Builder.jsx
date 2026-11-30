@@ -56,11 +56,18 @@ export default function Builder({ user }) {
   const initialTemplate =
     paramTemplate ||
     (params.get("type") === "Resume" ? TEMPLATES.find((t) => t.kind === "Resume") : TEMPLATES[0]);
+  // "Start from scratch" opens the builder with no params at all: a
+  // truly blank form (the example loads with one tap from the notice
+  // below). Any param (?template=, ?type=, ?sample=, ?id=) still loads
+  // its example or document as before.
+  const startsBlank =
+    !docId && !params.get("template") && !params.get("sample") && !params.get("type");
   const [data, setData] = useState(() => {
     if (params.get("sample") === "1") return cloneData(RONI_CV_DATA);
     const t = TEMPLATES.find((x) => x.id === params.get("template"));
     if (t) return cloneData(sampleForTemplate(t));
     if (docId) return emptyData(); // editing a saved doc: content loads from Firestore below
+    if (startsBlank) return emptyData(); // "Start from scratch": a blank form
     // First load with a template already pre-selected (e.g. Classic Green):
     // load that template's example content right away, so the form and the
     // live preview are never empty. Only the pre-selected template's
@@ -277,37 +284,71 @@ export default function Builder({ user }) {
       return;
     }
     setDownloading(true);
+    // The export renders CLONES of the sheets in an off-screen
+    // container, so the live preview never flickers or goes blank
+    // while the PDF is being made. The clones are removed afterwards,
+    // even if rendering fails.
+    let exportRoot = null;
     try {
-      // The preview shows the pages with a gap between them and scaled
-      // down to fit the column; for the PDF, drop the scale and the gap
-      // so the pages join exactly and the PDF has the same page count
-      // as the preview. The pages are each exactly one A4 page tall.
-      el.classList.add("exporting");
-      await new Promise((r) => setTimeout(r, 60));
-      const canvas = await html2canvas(el, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: "#ffffff",
+      // Clone the sheets exactly as the preview shows them — one clone
+      // per page, so the PDF has exactly the preview's page count.
+      exportRoot = document.createElement("div");
+      exportRoot.style.cssText = "position:fixed;left:-10000px;top:0;width:794px;pointer-events:none;";
+      const clones = [];
+      el.querySelectorAll(".sheet").forEach((sheet) => {
+        const clone = sheet.cloneNode(true);
+        clone.style.boxShadow = "none";
+        clone.style.borderRadius = "0";
+        exportRoot.appendChild(clone);
+        clones.push(clone);
       });
-      // The PDF has exactly as many pages as the preview shows
-      // (pageInfo.shown) — no more, no less. The whole image is placed
-      // once per page, shifted up by one page each time. (html2pdf.js
-      // worked the page count out from the image height, and a fraction
-      // of a millimetre of rounding made it add one extra blank page.)
+      document.body.appendChild(exportRoot);
+      // Hide, in each clone, the blocks that belong to another page.
+      // html2canvas renders a translated flow inside a capped clip
+      // with the headings at the clip's edges cut in half (verified:
+      // pages 2+ of a 4-page CV), so the clip cap is removed on the
+      // clones and the sheet's own edge does the clipping instead —
+      // but without hiding, the next page's blocks would flow into
+      // this page's empty space below its last block. Hidden blocks
+      // keep their layout space (visibility, not display), so nothing
+      // shifts and headings render whole. A block taller than one page
+      // straddles the break and stays visible on both pages, cut at
+      // the page edge exactly like the preview.
+      clones.forEach((clone) => {
+        const clip = clone.querySelector(".page-clip");
+        if (clip) {
+          clip.style.maxHeight = "none";
+          clip.style.overflow = "visible";
+        }
+        const flow = clone.querySelector(".page-flow");
+        if (!flow) return;
+        const start = parseFloat(flow.dataset.pageStart || "0");
+        const end = flow.dataset.pageEnd ? parseFloat(flow.dataset.pageEnd) : Infinity;
+        flow.querySelectorAll("[data-block]").forEach((b) => {
+          const top = b.offsetTop;
+          const bottom = top + b.offsetHeight;
+          if (bottom <= start + 1 || top >= end - 1) {
+            b.style.visibility = "hidden";
+          }
+        });
+      });
+      // One canvas per sheet, one PDF page per canvas — no slicing of
+      // a tall image, so page boundaries can never drift.
       const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
-      const imgWidth = 210;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      const imgData = canvas.toDataURL("image/jpeg", 0.98);
-      const pages = Math.max(1, pageInfo.shown);
-      for (let i = 0; i < pages; i++) {
+      for (let i = 0; i < clones.length; i++) {
+        const canvas = await html2canvas(clones[i], {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+        });
         if (i > 0) pdf.addPage();
-        pdf.addImage(imgData, "JPEG", 0, -i * 297, imgWidth, imgHeight);
+        pdf.addImage(canvas.toDataURL("image/jpeg", 0.98), "JPEG", 0, 0, 210, 297);
       }
       pdf.save(fileNameFor(data, docType));
     } catch (e) {
       setError("PDF download failed. " + e.message);
     } finally {
-      el.classList.remove("exporting");
+      if (exportRoot) exportRoot.remove();
       setDownloading(false);
     }
   };
@@ -386,6 +427,19 @@ export default function Builder({ user }) {
                   <button className="btn small bkash-btn" onClick={() => navigate("/pro")}>See Pro — ৳199/month</button>
                   <button className="btn ghost small" onClick={() => setProPrompt(null)}>Not now</button>
                 </div>
+              </div>
+            )}
+            {startsBlank && dataIsBlank && (
+              <div className="notice" style={{ marginTop: "0.8rem" }}>
+                Starting from scratch — the form is blank.
+                <br />
+                <button
+                  className="btn small"
+                  style={{ marginTop: "0.6rem" }}
+                  onClick={() => { setData(cloneData(sampleForTemplate(template))); setTitle(template.kind === "Resume" ? "My Resume" : "My CV"); }}
+                >
+                  Load the example content for {template.name}
+                </button>
               </div>
             )}
             {showLoadSample && (

@@ -74,7 +74,7 @@ export default function Dashboard({ user }) {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      setDocs((prev) => [{ id: ref.id, ...d, title: (d.title || "Untitled") + " (copy)" }, ...prev]);
+      setDocs((prev) => [{ ...d, id: ref.id, title: (d.title || "Untitled") + " (copy)" }, ...prev]);
     } catch (e) {
       setError("Could not duplicate. " + e.message);
     }
@@ -153,7 +153,6 @@ export default function Dashboard({ user }) {
               <div className="doc-actions">
                 <button className="btn small" onClick={() => navigate(`/builder?id=${d.id}`)}>Edit</button>
                 <button className="btn ghost small" onClick={() => duplicate(d)}>Duplicate</button>
-                <button className="btn ghost small" onClick={() => navigate(`/builder?id=${d.id}`)}>Download PDF</button>
                 {confirmDelete === d.id ? (
                   <>
                     <button className="btn danger small" onClick={() => remove(d.id)}>Yes, delete</button>

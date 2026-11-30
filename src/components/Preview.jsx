@@ -417,6 +417,8 @@ const Preview = forwardRef(function Preview(
               className="page-flow"
               ref={i === 0 ? flowRef : undefined}
               style={{ transform: `translateY(${-offset}px)` }}
+              data-page-start={offset}
+              data-page-end={nextOffset !== undefined ? nextOffset : ""}
             >
               {flowContent}
             </div>

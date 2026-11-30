@@ -27,9 +27,14 @@ export function pageStatus(docType, totalPages) {
 }
 
 // Page-count label shown next to the preview, in plain English.
+// When the document is over the limit the label shows the REAL page
+// count (e.g. a 2-page Resume says "2 pages", a 5-page CV says
+// "5 pages") — never the capped number, so the label always agrees
+// with the over-limit warning next to it.
 export function pageLabel(docType, totalPages) {
-  if (docType === "Resume") return "1 page";
-  return `${Math.min(totalPages, MAX_PAGES.CV)} of ${MAX_PAGES.CV} pages`;
+  if (docType === "Resume") return totalPages > 1 ? `${totalPages} pages` : "1 page";
+  if (totalPages > MAX_PAGES.CV) return `${totalPages} pages`;
+  return `${totalPages} of ${MAX_PAGES.CV} pages`;
 }
 
 // Compute page start offsets (in flow coordinates) from content blocks.
