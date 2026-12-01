@@ -14,9 +14,11 @@ service cloud.firestore {
 
     // User profiles: each user can read/write ONLY their own doc.
     // Superadmin can read all user docs. Superadmin can also update
-    // ONLY the Pro fields (proUntil, isPro) of any user — that is how
-    // a bKash payment approval turns a user Pro. Nothing else about
-    // another user's profile can be changed by the superadmin.
+    // ONLY the Pro fields (proUntil, isPro) and the Humanize fields
+    // (humanizeUntil, humanizePlan) of any user — that is how a bKash
+    // payment approval turns a user Pro or activates Humanize.
+    // Nothing else about another user's profile can be changed by
+    // the superadmin.
     // The email is NEVER changeable from the site: an owner update may
     // touch only displayName, username, photoURL and lastSeen, so the
     // stored email always stays equal to the Google sign-in email.
@@ -30,7 +32,7 @@ service cloud.firestore {
       allow update: if isOwner(uid)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'username', 'photoURL', 'lastSeen']);
       allow update: if isSuperadmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['proUntil', 'isPro']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['proUntil', 'isPro', 'humanizeUntil', 'humanizePlan']);
       allow delete: if false;
     }
 
@@ -49,15 +51,19 @@ service cloud.firestore {
       allow update: if false;
     }
 
-    // bKash payment requests (manual Pro approval): a signed-in user
-    // can create their own request (amount must be 199 BDT, status
-    // starts as pending) and read only their own requests. The
-    // superadmin can read all requests and approve / reject them.
+    // bKash payment requests (manual Pro / Humanize approval): a
+    // signed-in user can create their own request (the amount must
+    // match the plan — Pro 199, Humanize 49 for 10 days, Humanize 99
+    // for 1 month — and status starts as pending) and read only their
+    // own requests. The superadmin can read all requests and approve
+    // / reject them.
     match /payments/{payId} {
       allow create: if isSignedIn()
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.status == 'pending'
-        && request.resource.data.amount == 199;
+        && ((request.resource.data.plan == 'pro' && request.resource.data.amount == 199)
+          || (request.resource.data.plan == 'humanize-49' && request.resource.data.amount == 49)
+          || (request.resource.data.plan == 'humanize-99' && request.resource.data.amount == 99));
       allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isSuperadmin());
       allow update: if isSuperadmin();
       allow delete: if false;

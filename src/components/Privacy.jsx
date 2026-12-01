@@ -12,7 +12,7 @@ export default function Privacy() {
         We collect only what the site needs to work. We never sell your data,
         and we never share it with advertisers.
       </p>
-      <p className="info-updated">Last updated: 30 November 2026</p>
+      <p className="info-updated">Last updated: 1 December 2026</p>
 
       <h2>What we collect</h2>
       <ul className="info-list">
@@ -27,10 +27,16 @@ export default function Privacy() {
           experience, skills, projects and certifications.
         </li>
         <li>
-          <strong>Pro payment requests:</strong> if you pay for Pro, we
-          store the bKash TrxID (transaction ID) and the number you sent the
-          money from, so we can check the payment and approve your Pro
-          account.
+          <strong>Pro and Humanize payment requests:</strong> if you pay for
+          Pro or Humanize, we store the bKash TrxID (transaction ID) and
+          the number you sent the money from, so we can check the payment
+          and approve your plan.
+        </li>
+        <li>
+          <strong>Upload and Humanize on your device:</strong> when you
+          upload a CV file or use Humanize, the file and your text are
+          processed only in your own browser — they are never uploaded to
+          any server.
         </li>
         <li>
           <strong>Your theme choice:</strong> light or dark mode is saved in

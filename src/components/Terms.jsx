@@ -13,7 +13,7 @@ export default function Terms() {
         By using Resume CV Maker BD, you agree to these terms. They are
         written in plain words — please read them once.
       </p>
-      <p className="info-updated">Last updated: 30 November 2026</p>
+      <p className="info-updated">Last updated: 1 December 2026</p>
 
       <h2>Free use</h2>
       <p>
@@ -43,6 +43,44 @@ export default function Terms() {
         <li>
           No refunds after approval: once your Pro account is approved and
           active, the payment cannot be refunded.
+        </li>
+        <li>We never ask for your bKash PIN or password.</li>
+      </ul>
+
+      <h2>Humanize — ৳49 / 10 days and ৳99 / 1 month</h2>
+      <ul className="info-list">
+        <li>
+          Humanize rewrites your CV text to sound natural and human-written.
+          It runs on your own device — your text is never uploaded to any
+          server. It changes style only, never your name, dates, numbers or
+          job titles.
+        </li>
+        <li>
+          Two plans: <strong>৳49 for 10 days</strong> and{" "}
+          <strong>৳99 for 1 month</strong>.
+        </li>
+        <li>
+          Payment is manual: send the plan amount with bKash Send Money to{" "}
+          <strong>01727687830</strong>, then enter your TrxID (transaction
+          ID) and the number you sent from on the{" "}
+          <Link to="/humanize">Humanize</Link> page.
+        </li>
+        <li>
+          The site owner checks the payment and approves it. Your account
+          gets Humanize for <strong>10 days (৳49 plan) or 30 days (৳99
+          plan) from approval</strong>.
+        </li>
+        <li>
+          There is no auto-renew — Humanize simply ends when the days run
+          out unless you pay again.
+        </li>
+        <li>
+          No refunds after approval: once your Humanize plan is approved
+          and active, the payment cannot be refunded.
+        </li>
+        <li>
+          Humanize does not promise a &ldquo;100% human&rdquo; result and
+          does not guarantee passing any AI detector.
         </li>
         <li>We never ask for your bKash PIN or password.</li>
       </ul>

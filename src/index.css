@@ -763,3 +763,19 @@ img { max-width: 100%; }
 @media (max-width: 600px) {
   .whatsapp-float { width: 52px; height: 52px; right: 16px; bottom: 16px; }
 }
+
+/* Humanize review modal + plan picker (2026-12-01). The modal is a
+   fixed overlay with its own scroll, so long before/after lists stay
+   usable on phones. */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 2000; display: flex; align-items: flex-start; justify-content: center; padding: 1.5rem 1rem; overflow-y: auto; }
+.modal { background: var(--surface); color: var(--text); border-radius: 16px; max-width: 880px; width: 100%; padding: 1.5rem; box-shadow: var(--shadow); }
+.humanize-item { border: 1px solid var(--border); border-radius: 12px; padding: 1rem; margin: 0.9rem 0; background: var(--surface-2); }
+.humanize-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin: 0.6rem 0; }
+.humanize-tag { display: inline-block; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.humanize-text { margin: 0.3rem 0 0; line-height: 1.65; font-size: 0.95rem; white-space: pre-wrap; }
+.plan-pick { display: flex; align-items: center; gap: 0.4rem; width: 100%; padding: 0.9rem 1rem; border: 2px solid var(--border); border-radius: 12px; background: var(--surface-2); color: var(--text); font-family: var(--font); font-size: 1rem; cursor: pointer; text-align: left; }
+.plan-pick.selected { border-color: #e2136e; background: #fff1f2; }
+@media (max-width: 600px) {
+  .humanize-cols { grid-template-columns: 1fr; }
+  .modal { padding: 1rem; }
+}

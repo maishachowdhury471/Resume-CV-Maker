@@ -3,11 +3,13 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import html2canvas from "html2canvas";
 import { jsPDF } from "jspdf";
-import { Check, Lock, ArrowLeft, ArrowRight } from "lucide-react";
+import { Check, Lock, ArrowLeft, ArrowRight, Upload, Sparkles, X } from "lucide-react";
 import { db } from "../firebase";
 import { TEMPLATES, TEMPLATE_COLOURS, emptyData, SAMPLE_DATA, RONI_CV_DATA, ALL_SAMPLES, sampleForTemplate, cloneData, strengthScore, fileNameFor, CHECKLIST } from "../data";
 import TemplateMini from "./TemplateMini";
 import { useProStatus, isFreeTemplate } from "../pro";
+import { extractTextFromFile, parseCvText } from "../cvParse";
+import { humanizeText, describeCounts, useHumanizeStatus, formatHumanizeUntil } from "../humanize";
 import { pageStatus, pageLabel, MAX_PAGES } from "../pagination";
 import Preview from "./Preview";
 
@@ -93,6 +95,18 @@ export default function Builder({ user }) {
   const [showLoadSample, setShowLoadSample] = useState(false);
   const [proPrompt, setProPrompt] = useState(null); // Pro template the user tried to open
   const { isPro, loaded: proLoaded } = useProStatus(user);
+  // Humanize — login-gated, paid. The profile here is the same user
+  // doc the Pro hook reads; it carries humanizeUntil / humanizePlan.
+  const { profile: humanizeProfile, isHumanize, loaded: humanizeLoaded } = useHumanizeStatus(user);
+  // Upload an existing CV file from the user's device.
+  const fileInputRef = useRef(null);
+  const [uploadNotice, setUploadNotice] = useState("");
+  const [uploadBusy, setUploadBusy] = useState(false);
+  // Humanize review panel.
+  const [humanizePrompt, setHumanizePrompt] = useState(false);
+  const [humanizeOpen, setHumanizeOpen] = useState(false);
+  const [humanizeItems, setHumanizeItems] = useState([]);
+  const [humanizeSnapshot, setHumanizeSnapshot] = useState(null);
   const sheetRef = useRef(null);
   const saveTimer = useRef(null);
 
@@ -206,6 +220,124 @@ export default function Builder({ user }) {
     reader.onload = () => setPersonal("photo", reader.result);
     reader.readAsDataURL(file);
   };
+
+  // Upload an existing CV/resume file from the user's device and edit
+  // it here. Login-gated: guests only get a sign-in prompt. The file
+  // is read in the browser only — nothing is uploaded anywhere.
+  const handleUploadClick = () => {
+    if (!user) {
+      setError("Sign in with Google to upload and edit your CV. Your file stays on your device until then.");
+      return;
+    }
+    fileInputRef.current?.click();
+  };
+
+  const handleUploadFile = async (file) => {
+    if (!file) return;
+    if (!dataIsBlank && !dataIsSample) {
+      const ok = window.confirm(`This will replace the content in the builder with the content from "${file.name}". Continue?`);
+      if (!ok) return;
+    }
+    setUploadBusy(true);
+    setUploadNotice("");
+    setError("");
+    try {
+      const text = await extractTextFromFile(file);
+      if (!text.trim()) {
+        setError(`Could not read any text from "${file.name}". Please try a different file.`);
+        return;
+      }
+      const { data: parsed, filled } = parseCvText(text);
+      setData(parsed);
+      setStep(0);
+      setUploadNotice(`Loaded "${file.name}" — ${filled} field${filled === 1 ? "" : "s"} filled. Please review every field: reading a file is best-effort, so check your name, dates and descriptions before you download.`);
+    } catch (e) {
+      setError("Could not read this file. " + e.message);
+    } finally {
+      setUploadBusy(false);
+    }
+  };
+
+  // Humanize — login-gated and paid. Builds the before/after list
+  // from the long text fields and opens the review panel.
+  const openHumanize = () => {
+    if (!user) {
+      setError("Sign in with Google to use Humanize.");
+      return;
+    }
+    if (!humanizeLoaded) {
+      setError("Checking your Humanize plan — please try again in a moment.");
+      return;
+    }
+    if (!isHumanize) {
+      setHumanizePrompt(true);
+      return;
+    }
+    setHumanizePrompt(false);
+    const fields = [];
+    if ((data.summary || "").trim()) fields.push({ key: "summary", label: "Professional Summary", before: data.summary });
+    (data.experience || []).forEach((e, i) => {
+      if ((e.points || "").trim()) fields.push({ key: `experience:${i}`, label: `Experience ${i + 1} — ${e.role || e.company || "description"}`, before: e.points });
+    });
+    (data.projects || []).forEach((x, i) => {
+      if ((x.description || "").trim()) fields.push({ key: `projects:${i}`, label: `Project ${i + 1} — ${x.name || "description"}`, before: x.description });
+    });
+    if (!fields.length) {
+      setError("Add a summary or a description first — there is nothing to humanize yet.");
+      return;
+    }
+    const items = fields.map((f) => {
+      const r = humanizeText(f.before);
+      return { ...f, after: r.text, counts: r.counts, status: "pending" };
+    });
+    setHumanizeSnapshot(cloneData(data));
+    setHumanizeItems(items);
+    setHumanizeOpen(true);
+  };
+
+  // Functional update, so "Apply all" can change several fields in a
+  // row without losing earlier changes to the same list.
+  const applyHumanized = (key, text) => {
+    setData((d) => {
+      if (key === "summary") return { ...d, summary: text };
+      if (key.startsWith("experience:")) {
+        const i = parseInt(key.split(":")[1], 10);
+        return { ...d, experience: d.experience.map((it, j) => (j === i ? { ...it, points: text } : it)) };
+      }
+      if (key.startsWith("projects:")) {
+        const i = parseInt(key.split(":")[1], 10);
+        return { ...d, projects: d.projects.map((it, j) => (j === i ? { ...it, description: text } : it)) };
+      }
+      return d;
+    });
+  };
+
+  const acceptHumanizeItem = (key) => {
+    const item = humanizeItems.find((it) => it.key === key);
+    if (!item) return;
+    applyHumanized(key, item.after);
+    setHumanizeItems((items) => items.map((it) => (it.key === key ? { ...it, status: "accepted" } : it)));
+  };
+  const rejectHumanizeItem = (key) => {
+    setHumanizeItems((items) => items.map((it) => (it.key === key ? { ...it, status: "rejected" } : it)));
+  };
+  const applyAllHumanize = () => {
+    humanizeItems.forEach((it) => { if (it.status === "pending") applyHumanized(it.key, it.after); });
+    setHumanizeItems((items) => items.map((it) => (it.status === "pending" ? { ...it, status: "accepted" } : it)));
+  };
+  const undoHumanize = () => {
+    if (humanizeSnapshot) setData(cloneData(humanizeSnapshot));
+    setHumanizeItems((items) => items.map((it) => ({ ...it, status: "pending" })));
+  };
+  const humanizeTotal = humanizeItems.reduce(
+    (acc, it) => ({
+      replaced: acc.replaced + it.counts.replaced,
+      contractions: acc.contractions + it.counts.contractions,
+      split: acc.split + it.counts.split,
+      removed: acc.removed + it.counts.removed,
+    }),
+    { replaced: 0, contractions: 0, split: 0, removed: 0 }
+  );
 
   // Save (explicit button). Creates the doc if it does not exist yet.
   const saveNow = async () => {
@@ -724,13 +856,43 @@ export default function Builder({ user }) {
               )}{" "}
               {saveStatus}
             </span>
-            <span style={{ marginLeft: "auto", display: "flex", gap: "0.5rem" }}>
+            <span style={{ marginLeft: "auto", display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+              <button className="btn ghost small" onClick={handleUploadClick} disabled={uploadBusy}>
+                <Upload size={14} className="icon-inline" /> {uploadBusy ? "Reading…" : "Upload CV"}
+              </button>
+              <button className="btn ghost small" onClick={openHumanize}>
+                <Sparkles size={14} className="icon-inline" /> Humanize
+              </button>
               <button className="btn ghost small" onClick={saveNow}>Save</button>
               <button className="btn small" onClick={downloadPdf} disabled={downloading || overLimit}>
                 {downloading ? "Making PDF…" : "Download PDF"}
               </button>
             </span>
           </div>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pdf,.docx,.txt"
+            style={{ display: "none" }}
+            aria-label="Upload a CV file"
+            onChange={(e) => { handleUploadFile(e.target.files?.[0]); e.target.value = ""; }}
+          />
+          {uploadNotice && (
+            <div className="notice" style={{ marginTop: 0 }}>
+              {uploadNotice}
+              <button className="btn ghost small" style={{ marginLeft: "0.6rem" }} onClick={() => setUploadNotice("")}>Got it</button>
+            </div>
+          )}
+          {humanizePrompt && (
+            <div className="notice pro-prompt" style={{ marginTop: 0 }}>
+              <Lock size={16} className="icon-inline" /> <strong>Humanize is a paid feature.</strong> Rewrite
+              your CV text to sound natural, like a person wrote it — ৳49 for 10 days or ৳99 for 1 month.
+              <div style={{ marginTop: "0.6rem", display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
+                <button className="btn small bkash-btn" onClick={() => navigate("/humanize")}>See Humanize plans</button>
+                <button className="btn ghost small" onClick={() => setHumanizePrompt(false)}>Not now</button>
+              </div>
+            </div>
+          )}
           {overLimit && docType === "Resume" && (
             <div className="error-box" style={{ marginTop: 0 }}>
               Your resume is {pageInfo.total} pages long. A resume must fit on 1 page — please shorten your summary, skills or experience, then download again.
@@ -752,6 +914,58 @@ export default function Builder({ user }) {
           </p>
         </div>
       </div>
+
+      {humanizeOpen && (
+        <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Humanize your CV text">
+          <div className="modal">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.6rem" }}>
+              <h3 style={{ margin: 0 }}>Humanize your text</h3>
+              <button className="btn icon" onClick={() => setHumanizeOpen(false)} aria-label="Close"><X size={18} /></button>
+            </div>
+            <p style={{ color: "var(--muted)" }}>
+              Humanize is active until {formatHumanizeUntil(humanizeProfile)}. Every change below is
+              shown before and after — accept the ones you like, reject the rest. Nothing is
+              uploaded anywhere: this runs on your device. It changes style only, never your facts.
+            </p>
+            <p><strong>Total changes: {describeCounts(humanizeTotal)}</strong></p>
+            {humanizeItems.map((it) => (
+              <div className="humanize-item" key={it.key}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: "0.6rem", alignItems: "center", flexWrap: "wrap" }}>
+                  <strong>{it.label}</strong>
+                  <span style={{ color: "var(--muted)", fontSize: "0.85rem" }}>{describeCounts(it.counts)}</span>
+                </div>
+                <div className="humanize-cols">
+                  <div>
+                    <span className="humanize-tag">Before</span>
+                    <p className="humanize-text">{it.before}</p>
+                  </div>
+                  <div>
+                    <span className="humanize-tag">After</span>
+                    <p className="humanize-text">{it.after}</p>
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
+                  {it.status === "accepted" ? (
+                    <span className="status-chip approved">Accepted</span>
+                  ) : it.status === "rejected" ? (
+                    <span className="status-chip rejected">Rejected</span>
+                  ) : (
+                    <>
+                      <button className="btn small" onClick={() => acceptHumanizeItem(it.key)}>Accept</button>
+                      <button className="btn ghost small" onClick={() => rejectHumanizeItem(it.key)}>Reject</button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
+            <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", marginTop: "1rem" }}>
+              <button className="btn" onClick={applyAllHumanize}>Apply all</button>
+              <button className="btn ghost" onClick={undoHumanize}>Undo all changes</button>
+              <button className="btn ghost" onClick={() => setHumanizeOpen(false)}>Done</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

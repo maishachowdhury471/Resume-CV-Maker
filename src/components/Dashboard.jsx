@@ -8,6 +8,7 @@ import {
 import { db, SUPERADMIN_EMAIL } from "../firebase";
 import { TEMPLATES } from "../data";
 import { useProStatus, formatProUntil } from "../pro";
+import { humanizePlanById } from "../humanize";
 
 function fmtTime(ts) {
   if (!ts) return "—";
@@ -171,11 +172,12 @@ export default function Dashboard({ user }) {
         <div className="card" style={{ marginTop: "1.5rem", overflowX: "auto" }}>
           <h3>My payment requests</h3>
           <table className="tbl">
-            <thead><tr><th>Date</th><th>Amount</th><th>TrxID</th><th>Status</th></tr></thead>
+            <thead><tr><th>Date</th><th>Plan</th><th>Amount</th><th>TrxID</th><th>Status</th></tr></thead>
             <tbody>
               {myPayments.map((p) => (
                 <tr key={p.id}>
                   <td>{fmtTime(p.createdAt)}</td>
+                  <td>{p.package || p.plan || "Pro"}</td>
                   <td>৳{p.amount}</td>
                   <td>{p.trxId}</td>
                   <td><span className={`status-chip ${p.status}`}>{p.status}</span></td>
@@ -184,7 +186,7 @@ export default function Dashboard({ user }) {
             </tbody>
           </table>
           <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-            A pending request becomes Pro once it is approved.
+            A pending request becomes Pro or Humanize once it is approved.
           </p>
         </div>
       )}
@@ -206,14 +208,24 @@ export function Superadmin({ user }) {
     setPayments(pSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
   };
 
-  // Approve: the user becomes Pro for 30 days from now.
+  // Approve: Pro for 30 days from now — or Humanize for the plan's
+  // days (10 days for the ৳49 plan, 30 days for the ৳99 plan).
+  // Payment docs without a plan are the old Pro requests.
   const approvePayment = async (p) => {
     setPayMsg("");
     try {
-      const until = Timestamp.fromDate(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000));
-      await updateDoc(doc(db, "users", p.userId), { proUntil: until, isPro: true });
-      await updateDoc(doc(db, "payments", p.id), { status: "approved", decidedAt: serverTimestamp() });
-      setPayMsg(`Approved — ${p.userName || p.userEmail} is Pro until ${until.toDate().toLocaleDateString()}.`);
+      const plan = humanizePlanById(p.plan);
+      if (plan) {
+        const until = Timestamp.fromDate(new Date(Date.now() + plan.days * 24 * 60 * 60 * 1000));
+        await updateDoc(doc(db, "users", p.userId), { humanizeUntil: until, humanizePlan: plan.id });
+        await updateDoc(doc(db, "payments", p.id), { status: "approved", decidedAt: serverTimestamp() });
+        setPayMsg(`Approved — ${p.userName || p.userEmail} has Humanize (${plan.label}) until ${until.toDate().toLocaleDateString()}.`);
+      } else {
+        const until = Timestamp.fromDate(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000));
+        await updateDoc(doc(db, "users", p.userId), { proUntil: until, isPro: true });
+        await updateDoc(doc(db, "payments", p.id), { status: "approved", decidedAt: serverTimestamp() });
+        setPayMsg(`Approved — ${p.userName || p.userEmail} is Pro until ${until.toDate().toLocaleDateString()}.`);
+      }
       await loadPayments();
     } catch (e) {
       setPayMsg("Could not approve. " + e.message);
@@ -284,6 +296,7 @@ export function Superadmin({ user }) {
             <div className="stat"><div className="v">{Object.keys(stats.perTemplate).length}</div><div className="l">Templates in use</div></div>
             <div className="stat"><div className="v">{payments.filter((p) => p.status === "pending").length}</div><div className="l">Pending payments</div></div>
             <div className="stat"><div className="v">{users.filter((u) => u.proUntil && u.proUntil.toDate && u.proUntil.toDate() > new Date()).length}</div><div className="l">Pro users now</div></div>
+            <div className="stat"><div className="v">{users.filter((u) => u.humanizeUntil && u.humanizeUntil.toDate && u.humanizeUntil.toDate() > new Date()).length}</div><div className="l">Humanize users now</div></div>
           </div>
           <div className="card" style={{ marginBottom: "1.5rem" }}>
             <h3>CVs per template</h3>
@@ -295,22 +308,18 @@ export function Superadmin({ user }) {
           </div>
         </>
       )}
-      <div className="card" style={{ marginBottom: "1.5rem", overflowX: "auto" }}>
-        <h3>bKash payment requests ({payments.length})</h3>
-        <p style={{ color: "var(--muted)" }}>
-          Check the TrxID in your bKash app first. Approve gives the user Pro for 30 days from now.
-        </p>
-        {payMsg && <div className="notice">{payMsg}</div>}
-        {payments.length === 0 ? (
-          <p>No payment requests yet.</p>
-        ) : (
+      {(() => {
+        const proPayments = payments.filter((p) => !String(p.plan || "").startsWith("humanize-"));
+        const humanizePayments = payments.filter((p) => String(p.plan || "").startsWith("humanize-"));
+        const paymentsTable = (list) => (
           <table className="tbl">
-            <thead><tr><th>Date</th><th>User</th><th>Amount</th><th>TrxID</th><th>Sent from</th><th>Status</th><th>Action</th></tr></thead>
+            <thead><tr><th>Date</th><th>User</th><th>Plan</th><th>Amount</th><th>TrxID</th><th>Sent from</th><th>Status</th><th>Action</th></tr></thead>
             <tbody>
-              {payments.map((p) => (
+              {list.map((p) => (
                 <tr key={p.id}>
                   <td>{fmtTime(p.createdAt)}</td>
                   <td>{p.userName || "—"}<br /><span style={{ color: "var(--muted)" }}>{p.userEmail}</span></td>
+                  <td>{p.package || p.plan || "Pro"}</td>
                   <td>৳{p.amount}</td>
                   <td>{p.trxId}</td>
                   <td>{p.senderNumber}</td>
@@ -327,8 +336,32 @@ export function Superadmin({ user }) {
               ))}
             </tbody>
           </table>
-        )}
-      </div>
+        );
+        return (
+          <>
+            {payMsg && <div className="notice">{payMsg}</div>}
+            <div className="card" style={{ marginBottom: "1.5rem", overflowX: "auto" }}>
+              <h3>bKash payment requests — Pro ({proPayments.length})</h3>
+              <p style={{ color: "var(--muted)" }}>
+                Check the TrxID in your bKash app first. Approve gives the user Pro for 30 days from now.
+              </p>
+              {proPayments.length === 0 ? (
+                <p>No Pro payment requests yet.</p>
+              ) : paymentsTable(proPayments)}
+            </div>
+            <div className="card" style={{ marginBottom: "1.5rem", overflowX: "auto" }}>
+              <h3>bKash payment requests — Humanize ({humanizePayments.length})</h3>
+              <p style={{ color: "var(--muted)" }}>
+                Check the TrxID in your bKash app first. Approve gives the user Humanize for the
+                plan&apos;s days from now — 10 days for ৳49, 1 month for ৳99.
+              </p>
+              {humanizePayments.length === 0 ? (
+                <p>No Humanize payment requests yet.</p>
+              ) : paymentsTable(humanizePayments)}
+            </div>
+          </>
+        );
+      })()}
       <div className="card" style={{ marginBottom: "1.5rem", overflowX: "auto" }}>
         <h3>Users ({users.length})</h3>
         <table className="tbl">
@@ -338,8 +371,14 @@ export function Superadmin({ user }) {
               <tr key={u.id}>
                 <td>{u.displayName || "—"}</td>
                 <td>{u.email || "—"}</td>
-                <td>{u.proUntil && u.proUntil.toDate && u.proUntil.toDate() > new Date()
-                  ? (<><Sparkles size={14} className="icon-inline" /> Pro until {u.proUntil.toDate().toLocaleDateString()}</>) : "Free"}</td>
+                <td>
+                  {u.proUntil && u.proUntil.toDate && u.proUntil.toDate() > new Date()
+                    ? (<><Sparkles size={14} className="icon-inline" /> Pro until {u.proUntil.toDate().toLocaleDateString()}</>)
+                    : "Free"}
+                  {u.humanizeUntil && u.humanizeUntil.toDate && u.humanizeUntil.toDate() > new Date() && (
+                    <><br />Humanize until {u.humanizeUntil.toDate().toLocaleDateString()}</>
+                  )}
+                </td>
                 <td>{fmtTime(u.createdAt)}</td>
                 <td>{fmtTime(u.lastSeen)}</td>
               </tr>

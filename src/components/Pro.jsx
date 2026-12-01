@@ -74,6 +74,7 @@ export default function Pro({ user }) {
         amount: PRO_PRICE_BDT,
         currency: "BDT",
         package: "Pro 1 month",
+        plan: "pro",
         trxId: cleanTrx,
         senderNumber: cleanSender,
         status: "pending",
@@ -195,15 +196,26 @@ export default function Pro({ user }) {
         </div>
       </div>
 
+      <div className="card" style={{ marginTop: "1.5rem" }}>
+        <h3><Sparkles size={18} className="icon-inline" /> Need Humanize?</h3>
+        <p>
+          Humanize rewrites your CV text so it reads naturally, like a
+          person wrote it — on your own device, nothing uploaded. ৳49 for
+          10 days, or ৳99 for 1 month.
+        </p>
+        <Link className="btn" to="/humanize">See Humanize — from ৳49 <ArrowRight size={16} className="icon-inline" /></Link>
+      </div>
+
       {user && myPayments.length > 0 && (
         <div className="card" style={{ marginTop: "1.5rem", overflowX: "auto" }}>
           <h3>My payment requests</h3>
           <table className="tbl">
-            <thead><tr><th>Date</th><th>Amount</th><th>TrxID</th><th>Status</th></tr></thead>
+            <thead><tr><th>Date</th><th>Plan</th><th>Amount</th><th>TrxID</th><th>Status</th></tr></thead>
             <tbody>
               {myPayments.map((p) => (
                 <tr key={p.id}>
                   <td>{fmtTime(p.createdAt)}</td>
+                  <td>{p.package || p.plan || "Pro"}</td>
                   <td>৳{p.amount}</td>
                   <td>{p.trxId}</td>
                   <td><span className={`status-chip ${p.status}`}>{p.status}</span></td>

@@ -21,6 +21,7 @@ import ProfileSettings from "./components/ProfileSettings";
 import About from "./components/About";
 import Privacy from "./components/Privacy";
 import Terms from "./components/Terms";
+import Humanize from "./components/Humanize";
 
 // Premium navbar: one clean row, sticky. Desktop shows the links inline.
 // On phones the links move into a hamburger menu, so the bar never wraps
@@ -334,6 +335,7 @@ function Footer() {
                 <li><Link to="/builder">Builder</Link></li>
                 <li><Link to="/dashboard">My Dashboard</Link></li>
                 <li><Link to="/pro">Go Pro</Link></li>
+                <li><Link to="/humanize">Humanize</Link></li>
               </ul>
             </div>
             <div className="footer-col">
@@ -449,6 +451,7 @@ export default function App() {
               <Route path="/login" element={<Login user={user} signIn={signIn} authError={authError} />} />
               <Route path="/builder" element={<Builder user={user} />} />
               <Route path="/pro" element={<Pro user={user} />} />
+              <Route path="/humanize" element={<Humanize user={user} />} />
               <Route path="/dashboard" element={<Dashboard user={user} />} />
               <Route path="/profile" element={<ProfileSettings user={user} theme={theme} toggleTheme={toggleTheme} />} />
               <Route path="/about" element={<About />} />
