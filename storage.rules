@@ -1,0 +1,18 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Ads (Maisha, 2026-12-01): GIF / short-video ad files the
+    // superadmin uploads from the Superadmin page. Everyone can READ
+    // them — that is how an ad image or video loads for guests who
+    // are not signed in. Only the superadmin can WRITE them.
+    // Everything else in the bucket is denied.
+    match /ads/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null
+        && request.auth.token.email == 'maishachowdhury471@gmail.com';
+    }
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

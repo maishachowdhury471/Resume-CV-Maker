@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Sparkles, ArrowRight } from "lucide-react";
+import { Sparkles, ArrowRight, Megaphone, Upload, Trash2, Power, LoaderCircle } from "lucide-react";
 import {
   collection, query, where, orderBy, getDocs, deleteDoc, doc,
-  setDoc, serverTimestamp, Timestamp, getCountFromServer, onSnapshot,
+  setDoc, addDoc, updateDoc, serverTimestamp, Timestamp, getCountFromServer, onSnapshot,
 } from "firebase/firestore";
-import { db, SUPERADMIN_EMAIL } from "../firebase";
+import { ref as storageRef, uploadBytesResumable, getDownloadURL, deleteObject } from "firebase/storage";
+import { db, SUPERADMIN_EMAIL, storage } from "../firebase";
 import { TEMPLATES } from "../data";
 import { useProStatus, formatProUntil } from "../pro";
 import { formatMaintenanceUntil } from "./Maintenance";
+import AdSlot from "./AdSlot";
 import { PageLoader, DocGridSkeleton, TableSkeleton, LoadError } from "./LoadingState";
 
 function fmtTime(ts) {
@@ -178,6 +180,10 @@ export default function Dashboard({ user }) {
           ))}
         </div>
       )}
+      {/* Ads (Maisha, 2026-12-01): one superadmin ad below the My CVs
+          list — the only ad on the dashboard. It renders nothing at
+          all while no ad is active for this slot. */}
+      <AdSlot placement="dashboard" />
       {user && (paymentsLoading || paymentsError || myPayments.length > 0) && (
         <div className="card" style={{ marginTop: "1.5rem", overflowX: "auto" }}>
           <h3>My payments</h3>
@@ -206,6 +212,330 @@ export default function Dashboard({ user }) {
               Demo payments activate Pro or Humanize automatically after a successful payment.
             </p>
           )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Ads manager (Maisha, 2026-12-01): the superadmin creates ads — a
+// GIF or a video up to 10 seconds — from this card. Each ad has a
+// click link, a placement (Home / Dashboard / Builder) and a duration
+// (10 days / 30 days / 3 months). The duration counts from creation;
+// when it ends the ad stops showing by itself. Files go to Firebase
+// Storage under ads/, ad records live in the Firestore "ads"
+// collection. Only the superadmin can see or use this card.
+const AD_PLACEMENTS = [
+  { value: "home", label: "Home page" },
+  { value: "dashboard", label: "Dashboard" },
+  { value: "builder", label: "Builder" },
+];
+const AD_DURATIONS = [
+  { days: 10, label: "10 days" },
+  { days: 30, label: "30 days" },
+  { days: 90, label: "3 months" },
+];
+const MAX_AD_FILE_MB = 10;
+const MAX_AD_VIDEO_SECONDS = 10;
+
+function remainingDays(ad) {
+  const ends = ad.endsAt && typeof ad.endsAt.toDate === "function" ? ad.endsAt.toDate() : null;
+  if (!ends) return null;
+  return Math.ceil((ends.getTime() - Date.now()) / 86400000);
+}
+function adStatus(ad) {
+  const days = remainingDays(ad);
+  if (days === null || days <= 0) return "Expired";
+  return ad.active ? "Active" : "Off";
+}
+
+function AdsManager({ user }) {
+  const [ads, setAds] = useState([]);
+  const [adsLoading, setAdsLoading] = useState(true);
+  const [adsError, setAdsError] = useState("");
+  const [reloadAds, setReloadAds] = useState(0);
+  const [title, setTitle] = useState("");
+  const [linkUrl, setLinkUrl] = useState("");
+  const [placement, setPlacement] = useState("home");
+  const [durationDays, setDurationDays] = useState(10);
+  const [file, setFile] = useState(null);
+  const [filePreview, setFilePreview] = useState("");
+  const [fileError, setFileError] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [uploadPct, setUploadPct] = useState(0);
+  const [formMsg, setFormMsg] = useState("");
+  const [busyId, setBusyId] = useState(null);
+
+  useEffect(() => {
+    if (!user || user.email !== SUPERADMIN_EMAIL) { setAdsLoading(false); return; }
+    setAdsLoading(true);
+    setAdsError("");
+    (async () => {
+      try {
+        const snap = await getDocs(query(collection(db, "ads"), orderBy("createdAt", "desc")));
+        setAds(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      } catch (e) {
+        setAdsError("Could not load ads. " + e.message);
+      } finally {
+        setAdsLoading(false);
+      }
+    })();
+  }, [user, reloadAds]);
+
+  // The preview is a temporary browser URL — free it when it changes.
+  useEffect(() => () => { if (filePreview) URL.revokeObjectURL(filePreview); }, [filePreview]);
+
+  const pickFile = (f) => {
+    setFileError("");
+    setFormMsg("");
+    if (!f) { setFile(null); setFilePreview(""); return; }
+    const ext = (f.name.split(".").pop() || "").toLowerCase();
+    const isGif = f.type === "image/gif" || ext === "gif";
+    const isVideo = f.type === "video/mp4" || f.type === "video/webm" || ext === "mp4" || ext === "webm";
+    if (!isGif && !isVideo) {
+      setFileError("Only a GIF image or an MP4 / WebM video is allowed.");
+      setFile(null);
+      setFilePreview("");
+      return;
+    }
+    if (f.size > MAX_AD_FILE_MB * 1024 * 1024) {
+      setFileError(`The file is too big — maximum ${MAX_AD_FILE_MB} MB.`);
+      setFile(null);
+      setFilePreview("");
+      return;
+    }
+    if (isVideo) {
+      // Check the video length before accepting it — the ad must be
+      // 10 seconds or less (half a second of tolerance for rounding).
+      const probeUrl = URL.createObjectURL(f);
+      const v = document.createElement("video");
+      v.preload = "metadata";
+      v.onloadedmetadata = () => {
+        URL.revokeObjectURL(probeUrl);
+        if (v.duration > MAX_AD_VIDEO_SECONDS + 0.5) {
+          setFileError("The video is too long — maximum 10 seconds.");
+          setFile(null);
+          setFilePreview("");
+        } else {
+          setFile(f);
+          setFilePreview(URL.createObjectURL(f));
+        }
+      };
+      v.onerror = () => {
+        URL.revokeObjectURL(probeUrl);
+        setFileError("Could not read this video file. Please try another file.");
+        setFile(null);
+        setFilePreview("");
+      };
+      v.src = probeUrl;
+    } else {
+      setFile(f);
+      setFilePreview(URL.createObjectURL(f));
+    }
+  };
+
+  const createAd = async () => {
+    setFileError("");
+    setFormMsg("");
+    if (!title.trim()) { setFileError("Please enter a title for this ad."); return; }
+    if (!file) { setFileError("Please choose a GIF or video file first."); return; }
+    let url;
+    try { url = new URL(linkUrl.trim()); } catch {
+      setFileError("Please enter a valid link starting with http:// or https://.");
+      return;
+    }
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      setFileError("Please enter a valid link starting with http:// or https://.");
+      return;
+    }
+    const mediaType = file.type.startsWith("video/") || /\.(mp4|webm)$/i.test(file.name) ? "video" : "gif";
+    setCreating(true);
+    setUploadPct(0);
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      const sref = storageRef(storage, `ads/${Date.now()}_${safeName}`);
+      const task = uploadBytesResumable(sref, file);
+      const mediaUrl = await new Promise((resolve, reject) => {
+        task.on(
+          "state_changed",
+          (snap) => setUploadPct(Math.round((snap.bytesTransferred / snap.totalBytes) * 100)),
+          (err) => reject(err),
+          async () => resolve(await getDownloadURL(task.snapshot.ref))
+        );
+      });
+      const now = Date.now();
+      await addDoc(collection(db, "ads"), {
+        title: title.trim(),
+        mediaType,
+        mediaUrl,
+        linkUrl: url.toString(),
+        placement,
+        durationDays,
+        startsAt: Timestamp.fromDate(new Date(now)),
+        endsAt: Timestamp.fromDate(new Date(now + durationDays * 86400000)),
+        active: true,
+        createdBy: user.email,
+        createdAt: serverTimestamp(),
+      });
+      setTitle("");
+      setLinkUrl("");
+      setPlacement("home");
+      setDurationDays(10);
+      setFile(null);
+      setFilePreview("");
+      setUploadPct(0);
+      setFormMsg("Ad created — it is live now.");
+      setReloadAds((k) => k + 1);
+    } catch (e) {
+      setFileError("Could not create the ad. " + e.message);
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const toggleAd = async (ad) => {
+    setBusyId(ad.id);
+    try {
+      await updateDoc(doc(db, "ads", ad.id), { active: !ad.active });
+      setAds((prev) => prev.map((a) => (a.id === ad.id ? { ...a, active: !a.active } : a)));
+    } catch (e) {
+      setAdsError("Could not update the ad. " + e.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const deleteAd = async (ad) => {
+    if (!window.confirm(`Delete the ad "${ad.title}"? This cannot be undone.`)) return;
+    setBusyId(ad.id);
+    try {
+      await deleteDoc(doc(db, "ads", ad.id));
+      // Best effort — the file may already be gone; the ad record is deleted either way.
+      try { await deleteObject(storageRef(storage, ad.mediaUrl)); } catch { /* ignore */ }
+      setAds((prev) => prev.filter((a) => a.id !== ad.id));
+    } catch (e) {
+      setAdsError("Could not delete the ad. " + e.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const isVideoFile = file && (file.type.startsWith("video/") || /\.(mp4|webm)$/i.test(file.name));
+
+  return (
+    <div className="card" style={{ marginBottom: "1.5rem" }}>
+      <h3><Megaphone size={18} className="icon-inline" /> Ads</h3>
+      <p style={{ color: "var(--muted)" }}>
+        Show a GIF or a short video (10 seconds or less) as an ad on the site.
+        Pick where it shows and for how long — it stops by itself when the time ends.
+      </p>
+      {adsError && <LoadError message={adsError} onRetry={() => setReloadAds((k) => k + 1)} />}
+      <label>
+        Ad title
+        <span className="hint">A name only you see, to tell your ads apart.</span>
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Book Fair 2026" />
+      </label>
+      <label>
+        Ad file — GIF or video (10 seconds or less, max 10 MB)
+        <span className="hint">Choose a .gif image or an .mp4 / .webm video from your device.</span>
+        <input
+          type="file"
+          accept=".gif,.mp4,.webm"
+          onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }}
+        />
+      </label>
+      {filePreview && (
+        <div style={{ marginTop: "0.6rem" }}>
+          {isVideoFile ? (
+            <video src={filePreview} className="ad-thumb" style={{ width: 200, height: 112 }} muted playsInline controls />
+          ) : (
+            <img src={filePreview} alt="Ad preview" className="ad-thumb" style={{ width: 200, height: 112 }} />
+          )}
+          <p style={{ color: "var(--muted)", fontSize: "0.85rem" }}>
+            {file?.name} ({file ? (file.size / 1024 / 1024).toFixed(2) : "0"} MB)
+          </p>
+        </div>
+      )}
+      <label>
+        Click link
+        <span className="hint">Where the ad goes when someone clicks it. Must start with http:// or https://.</span>
+        <input value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://example.com" inputMode="url" />
+      </label>
+      <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
+        <label style={{ flex: 1, minWidth: 160 }}>
+          Where it shows
+          <select value={placement} onChange={(e) => setPlacement(e.target.value)}>
+            {AD_PLACEMENTS.map((p) => (
+              <option key={p.value} value={p.value}>{p.label}</option>
+            ))}
+          </select>
+        </label>
+        <label style={{ flex: 1, minWidth: 160 }}>
+          For how long
+          <select value={durationDays} onChange={(e) => setDurationDays(Number(e.target.value))}>
+            {AD_DURATIONS.map((d) => (
+              <option key={d.days} value={d.days}>{d.label}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {fileError && <div className="error-box">{fileError}</div>}
+      {formMsg && <p style={{ color: "var(--success)" }}>{formMsg}</p>}
+      <button className="btn" style={{ marginTop: "0.8rem" }} onClick={createAd} disabled={creating}>
+        {creating ? (
+          <>
+            <LoaderCircle size={16} className="icon-inline spin-icon" />{" "}
+            {uploadPct > 0 && uploadPct < 100 ? `Uploading… ${uploadPct}%` : "Creating…"}
+          </>
+        ) : (
+          <>
+            <Upload size={16} className="icon-inline" /> Create ad
+          </>
+        )}
+      </button>
+      <h3 style={{ marginTop: "1.5rem" }}>All ads ({ads.length})</h3>
+      {adsLoading ? (
+        <TableSkeleton rows={2} cols={4} />
+      ) : ads.length === 0 ? (
+        <p>No ads yet. Create your first ad above.</p>
+      ) : (
+        <div>
+          {ads.map((ad) => {
+            const days = remainingDays(ad);
+            const status = adStatus(ad);
+            const expired = days === null || days <= 0;
+            return (
+              <div className="ad-row" key={ad.id}>
+                {ad.mediaType === "video" ? (
+                  <video src={ad.mediaUrl} className="ad-thumb" muted playsInline preload="metadata" />
+                ) : (
+                  <img src={ad.mediaUrl} alt={ad.title} className="ad-thumb" />
+                )}
+                <div style={{ flex: 1, minWidth: 200 }}>
+                  <strong>{ad.title}</strong>
+                  <p style={{ color: "var(--muted)", fontSize: "0.9rem", margin: "0.2rem 0" }}>
+                    {AD_PLACEMENTS.find((p) => p.value === ad.placement)?.label || ad.placement}
+                    {" • "}
+                    {ad.durationDays === 90 ? "3 months" : `${ad.durationDays} days`}
+                    {" • "}
+                    {expired ? "Expired" : `${days} day${days === 1 ? "" : "s"} left`}
+                  </p>
+                  <p style={{ color: "var(--muted)", fontSize: "0.85rem", margin: "0.2rem 0", wordBreak: "break-all" }}>{ad.linkUrl}</p>
+                  <span className={`status-chip ${status === "Active" ? "approved" : status === "Expired" ? "rejected" : "pending"}`}>{status}</span>
+                </div>
+                <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+                  {!expired && (
+                    <button className="btn ghost small" disabled={busyId === ad.id} onClick={() => toggleAd(ad)}>
+                      <Power size={14} className="icon-inline" /> {ad.active ? "Turn off" : "Turn on"}
+                    </button>
+                  )}
+                  <button className="btn danger small" disabled={busyId === ad.id} onClick={() => deleteAd(ad)}>
+                    <Trash2 size={14} className="icon-inline" /> Delete
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
@@ -424,6 +754,7 @@ export function Superadmin({ user }) {
               </div>
               {maintMsg && <p style={{ marginTop: "0.8rem" }}>{maintMsg}</p>}
             </div>
+            <AdsManager user={user} />
             <div className="card" style={{ marginBottom: "1.5rem", overflowX: "auto" }}>
               <h3>Payments — Pro ({proPayments.length})</h3>
               <p style={{ color: "var(--muted)" }}>

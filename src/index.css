@@ -835,6 +835,21 @@ img { max-width: 100%; }
   animation: loadingSpin 1s linear infinite;
 }
 @keyframes loadingSpin { to { transform: rotate(360deg); } }
+
+/* Ads (Maisha, 2026-12-01): superadmin ads show in exactly three
+   places — home (below the templates section), dashboard (below the
+   My CVs list) and the very bottom of the builder. The slot renders
+   nothing when no ad is eligible, so it takes no space then. The
+   media fills the slot width; the small "Ad" label sits over the
+   top-right corner and is not part of the link. */
+.ad-slot { position: relative; max-width: 970px; margin: 2rem auto; }
+.ad-slot a { display: block; }
+.ad-slot img, .ad-slot video { display: block; width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+.ad-label { position: absolute; top: 0.5rem; right: 0.5rem; background: rgba(0, 0, 0, 0.65); color: #fff; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; padding: 0.15rem 0.5rem; border-radius: 999px; }
+/* Thumbnails in the superadmin ads list. */
+.ad-thumb { width: 120px; height: 68px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); }
+.ad-row { display: flex; gap: 1rem; align-items: flex-start; padding: 0.9rem 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.ad-row:first-of-type { border-top: none; padding-top: 0.2rem; }
 .loading-label {
   color: var(--muted);
   font-size: 1.05rem;

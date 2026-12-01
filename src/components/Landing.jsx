@@ -7,6 +7,7 @@ import {
 import { TEMPLATES, TIPS, CHECKLIST, QUIZ_QUESTIONS } from "../data";
 import { isFreeTemplate } from "../pro";
 import TemplateMini from "./TemplateMini";
+import AdSlot from "./AdSlot";
 
 // Home page, divided into full sections like the reference landing page:
 // a big dark-green hero with huge bold type, then one clear section after
@@ -236,6 +237,13 @@ export default function Landing({ user }) {
           ))}
         </div>
       </section>
+
+      {/* Ads (Maisha, 2026-12-01): one superadmin ad banner below the
+          templates section — the only ad on the home page. It renders
+          nothing at all while no ad is active for this slot. */}
+      <div className="container">
+        <AdSlot placement="home" />
+      </div>
 
       {/* How it works — kept exactly as before */}
       <section className="ld-band ld-band--cream">

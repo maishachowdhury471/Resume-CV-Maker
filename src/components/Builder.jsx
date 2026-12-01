@@ -12,6 +12,7 @@ import { extractTextFromFile, parseCvText } from "../cvParse";
 import { humanizeText, describeCounts, useHumanizeStatus, formatHumanizeUntil } from "../humanize";
 import { pageStatus, pageLabel, MAX_PAGES } from "../pagination";
 import Preview from "./Preview";
+import AdSlot from "./AdSlot";
 import { PageLoader } from "./LoadingState";
 
 const STEPS = [
@@ -921,6 +922,12 @@ export default function Builder({ user }) {
           </p>
         </div>
       </div>
+
+      {/* Ads (Maisha, 2026-12-01): one slim superadmin ad at the very
+          bottom of the builder — below the preview and the PDF button,
+          never inside the form, the preview or the PDF itself. It
+          renders nothing at all while no ad is active for this slot. */}
+      <AdSlot placement="builder" />
 
       {humanizeOpen && (
         <div className="modal-overlay" role="dialog" aria-modal="true" aria-label="Humanize your CV text">
