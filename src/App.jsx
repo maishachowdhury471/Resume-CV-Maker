@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Routes, Route, Link, useLocation } from "react-router-dom";
-import { Sparkles, Sun, Moon, Menu, X, ChevronDown, Mail, Phone } from "lucide-react";
+import { Sparkles, Sun, Moon, Menu, X, ChevronDown, Mail, Phone, Download } from "lucide-react";
 import { FaGithub, FaLinkedin, FaFacebookF, FaInstagram, FaWhatsapp } from "react-icons/fa";
 import {
   onAuthStateChanged,
@@ -40,6 +40,36 @@ function Header({ user, profile, theme, toggleTheme }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const profileRef = useRef(null);
+  // PWA install (Maisha, 2026-12-01): Chrome fires beforeinstallprompt when
+  // the site is installable. We stash the event and only then show the
+  // "Install app" button — never before, and never after a successful
+  // install (appinstalled). The button is hidden again once installed.
+  const [installPrompt, setInstallPrompt] = useState(null);
+  const [isInstalled, setIsInstalled] = useState(false);
+  useEffect(() => {
+    const onBeforeInstall = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    const onInstalled = () => {
+      setIsInstalled(true);
+      setInstallPrompt(null);
+    };
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("appinstalled", onInstalled);
+    };
+  }, []);
+  const canInstall = Boolean(installPrompt) && !isInstalled;
+  const promptInstall = () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    installPrompt.userChoice.then((choice) => {
+      if (choice?.outcome === "accepted") setInstallPrompt(null);
+    });
+  };
   const isAdmin = user?.email === SUPERADMIN_EMAIL;
   // The name saved in Profile Settings wins over the Google account name.
   const shownName = profile?.displayName || user?.displayName || user?.email || "U";
@@ -83,6 +113,11 @@ function Header({ user, profile, theme, toggleTheme }) {
         </nav>
         <div className="nav-actions">
           <Link className="btn small bkash-btn" to="/pro" onClick={closeMenus}><Sparkles size={16} /> Go Pro</Link>
+          {canInstall && (
+            <button className="btn small install-btn" onClick={promptInstall}>
+              <Download size={16} /> Install app
+            </button>
+          )}
           {!user && (
             <button
               className="btn icon theme-btn"
@@ -152,6 +187,17 @@ function Header({ user, profile, theme, toggleTheme }) {
           <Link to="/" onClick={closeMenus}>Home</Link>
           <Link to="/builder" onClick={closeMenus}>Builder</Link>
           <Link to="/dashboard" onClick={closeMenus}>My Dashboard</Link>
+          {canInstall && (
+            <button
+              className="mobile-install-btn"
+              onClick={() => {
+                promptInstall();
+                closeMenus();
+              }}
+            >
+              <Download size={18} /> Install app
+            </button>
+          )}
           {user && <Link to="/profile" onClick={closeMenus}>Profile Settings</Link>}
           {isAdmin && <Link to="/superadmin" onClick={closeMenus}>Superadmin</Link>}
           {!user && <Link to="/login" onClick={closeMenus}>Sign in with Google</Link>}

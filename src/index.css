@@ -113,6 +113,9 @@ label .hint { display: block; font-weight: 400; color: var(--muted); font-size: 
 .hamburger { display: none; width: 38px; height: 38px; padding: 0; border-radius: 10px; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); font-size: 1.15rem; align-items: center; justify-content: center; }
 .signin-short { display: none; }
 .mobile-menu { display: none; }
+/* PWA "Install app" entry inside the mobile menu — styled like the menu
+   links. The header button is hidden on phones (see the 900px block). */
+.mobile-install-btn { display: flex; align-items: center; gap: 0.55rem; width: 100%; padding: 0.65rem 0.4rem; font-family: var(--font-mono); font-weight: 600; font-size: 1.05rem; color: var(--text); background: none; border: none; border-bottom: 1px solid var(--border); text-align: left; cursor: pointer; }
 
 /* Buttons */
 .btn {
@@ -128,6 +131,10 @@ label .hint { display: block; font-weight: 400; color: var(--muted); font-size: 
 .btn.ghost { background: var(--surface-2); color: var(--text); box-shadow: none; border: 1px solid var(--border); }
 .btn.small { padding: 0.4rem 0.9rem; font-size: 0.85rem; }
 .btn.danger { background: var(--danger); box-shadow: none; }
+/* PWA "Install app" button in the header — deep green, brand colour. Shown
+   only when the browser fires beforeinstallprompt (see App.jsx). */
+.install-btn { background: #0b3d22; box-shadow: 0 6px 18px rgba(11, 61, 34, 0.35); color: #fff; }
+.install-btn:hover { background: #14532d; }
 .btn.icon { padding: 0.5rem 0.7rem; border-radius: 10px; background: var(--surface-2); color: var(--text); box-shadow: none; border: 1px solid var(--border); }
 
 /* Hero */
@@ -415,6 +422,9 @@ table.tbl th { color: var(--muted); }
   /* Navbar: links move into the hamburger menu; the bar stays one row */
   .nav-desktop { display: none; }
   .hamburger { display: inline-flex; }
+  /* The header Install button hides on phones — it lives in the hamburger
+     menu there instead, so the one-row bar never crowds. */
+  .install-btn { display: none; }
   .profile-name { display: none; }
   .profile-btn { padding: 0.2rem; }
   .signin-full { display: none; }
