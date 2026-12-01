@@ -20,6 +20,7 @@ import {
 import { db } from "../firebase";
 import { HUMANIZE_PLANS, useHumanizeStatus, formatHumanizeUntil } from "../humanize";
 import SslDemoPay from "./SslDemoPay";
+import { TableSkeleton, LoadError } from "./LoadingState";
 
 function fmtTime(ts) {
   if (!ts) return "—";
@@ -30,9 +31,14 @@ export default function Humanize({ user }) {
   const { profile, isHumanize } = useHumanizeStatus(user);
   const [planId, setPlanId] = useState(HUMANIZE_PLANS[0].id);
   const [myPayments, setMyPayments] = useState([]);
+  const [paymentsLoading, setPaymentsLoading] = useState(false);
+  const [paymentsError, setPaymentsError] = useState("");
+  const [paymentsKey, setPaymentsKey] = useState(0);
 
   useEffect(() => {
-    if (!user) { setMyPayments([]); return; }
+    if (!user) { setMyPayments([]); setPaymentsLoading(false); return; }
+    setPaymentsLoading(true);
+    setPaymentsError("");
     (async () => {
       try {
         const snap = await getDocs(query(
@@ -42,11 +48,12 @@ export default function Humanize({ user }) {
         ));
         setMyPayments(snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((p) => (p.plan || "").startsWith("humanize-")));
       } catch (e) {
-        // The payments index may still be building — the page still works.
-        console.warn("Could not load my payments:", e.message);
+        setPaymentsError("Could not load your payments. " + e.message);
+      } finally {
+        setPaymentsLoading(false);
       }
     })();
-  }, [user]);
+  }, [user, paymentsKey]);
 
   return (
     <div className="container section">
@@ -106,23 +113,29 @@ export default function Humanize({ user }) {
         <SslDemoPay planId={planId} user={user} />
       </div>
 
-      {user && myPayments.length > 0 && (
+      {user && (paymentsLoading || paymentsError || myPayments.length > 0) && (
         <div className="card" style={{ marginTop: "1.5rem", overflowX: "auto" }}>
           <h3>My Humanize payments</h3>
-          <table className="tbl">
-            <thead><tr><th>Date</th><th>Plan</th><th>Amount</th><th>TrxID</th><th>Status</th></tr></thead>
-            <tbody>
-              {myPayments.map((p) => (
-                <tr key={p.id}>
-                  <td>{fmtTime(p.createdAt)}</td>
-                  <td>{p.package || p.plan || "—"}</td>
-                  <td>৳{p.amount}</td>
-                  <td>{p.trxId || p.tran_id || "—"}</td>
-                  <td><span className={`status-chip ${p.status}`}>{p.status}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {paymentsLoading ? (
+            <TableSkeleton rows={3} cols={5} />
+          ) : paymentsError ? (
+            <LoadError message={paymentsError} onRetry={() => setPaymentsKey((k) => k + 1)} />
+          ) : (
+            <table className="tbl">
+              <thead><tr><th>Date</th><th>Plan</th><th>Amount</th><th>TrxID</th><th>Status</th></tr></thead>
+              <tbody>
+                {myPayments.map((p) => (
+                  <tr key={p.id}>
+                    <td>{fmtTime(p.createdAt)}</td>
+                    <td>{p.package || p.plan || "—"}</td>
+                    <td>৳{p.amount}</td>
+                    <td>{p.trxId || p.tran_id || "—"}</td>
+                    <td><span className={`status-chip ${p.status}`}>{p.status}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       )}
     </div>

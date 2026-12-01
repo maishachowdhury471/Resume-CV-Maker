@@ -1,5 +1,5 @@
 import { Link, Navigate } from "react-router-dom";
-import { Home } from "lucide-react";
+import { Home, LoaderCircle } from "lucide-react";
 
 function GoogleMark() {
   return (
@@ -13,7 +13,7 @@ function GoogleMark() {
 }
 
 // Dedicated login page: Google Sign In only — one big button, nothing else.
-export default function Login({ user, signIn, authError }) {
+export default function Login({ user, signIn, signingIn, authError }) {
   if (user) return <Navigate to="/dashboard" replace />;
   return (
     <div className="login-wrap">
@@ -26,9 +26,18 @@ export default function Login({ user, signIn, authError }) {
       <div className="login-card fade-up">
         <img src="/favicon.svg" alt="CV &amp; Resume Maker logo" className="login-logo" />
         <h1>Sign in</h1>
-        <button className="google-btn" onClick={signIn}>
-          <GoogleMark />
-          <span>Sign in with Google</span>
+        <button className="google-btn" onClick={signIn} disabled={signingIn}>
+          {signingIn ? (
+            <>
+              <LoaderCircle className="spin-icon" size={22} />
+              <span>Signing in…</span>
+            </>
+          ) : (
+            <>
+              <GoogleMark />
+              <span>Sign in with Google</span>
+            </>
+          )}
         </button>
         {authError && <div className="error-box" role="alert">{authError}</div>}
       </div>

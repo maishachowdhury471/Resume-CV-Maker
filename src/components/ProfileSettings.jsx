@@ -12,6 +12,7 @@ import {
 } from "firebase/firestore";
 import { auth, db } from "../firebase";
 import { useProStatus } from "../pro";
+import { FormSkeleton } from "./LoadingState";
 
 const USERNAME_RE = /^[a-z0-9_.]{3,20}$/;
 
@@ -38,6 +39,16 @@ export default function ProfileSettings({ user, theme, toggleTheme }) {
         <h2>Profile Settings</h2>
         <p style={{ color: "var(--muted)" }}>Sign in with Google to change your profile settings.</p>
         <Link className="btn" to="/login">Sign in with Google</Link>
+      </div>
+    );
+  }
+
+  // The form must not flash empty and then fill in — show the
+  // skeleton until the saved profile has loaded.
+  if (!loaded) {
+    return (
+      <div className="container section">
+        <FormSkeleton />
       </div>
     );
   }

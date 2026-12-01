@@ -24,6 +24,7 @@ import Terms from "./components/Terms";
 import Humanize from "./components/Humanize";
 import PaymentStatus from "./components/PaymentStatus";
 import Maintenance, { formatMaintenanceUntil } from "./components/Maintenance";
+import { PageLoader } from "./components/LoadingState";
 
 // Premium navbar: one clean row, sticky. Desktop shows the links inline.
 // On phones the links move into a hamburger menu, so the bar never wraps
@@ -373,6 +374,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
   const [authError, setAuthError] = useState("");
+  const [signingIn, setSigningIn] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem("cvm-theme") || "light");
 
   useEffect(() => {
@@ -417,6 +419,7 @@ export default function App() {
 
   const signIn = async () => {
     setAuthError("");
+    setSigningIn(true);
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (e) {
@@ -429,6 +432,8 @@ export default function App() {
       } else {
         setAuthError("Google sign-in failed: " + e.message);
       }
+    } finally {
+      setSigningIn(false);
     }
   };
 
@@ -447,6 +452,7 @@ export default function App() {
         authReady={authReady}
         authError={authError}
         signIn={signIn}
+        signingIn={signingIn}
       />
     </BrowserRouter>
   );
@@ -489,7 +495,7 @@ function MaintenanceBanner({ user, until }) {
 // Maisha (2026-12-01): the sign-in page (/login) has NO header and NO
 // footer — just the sign-in card plus a Home link in the top-left corner
 // (that link lives in Login.jsx). Every other page keeps header + footer.
-function AppShell({ user, profile, theme, toggleTheme, authReady, authError, signIn }) {
+function AppShell({ user, profile, theme, toggleTheme, authReady, authError, signIn, signingIn }) {
   const isLoginPage = useLocation().pathname === "/login";
   const isSuperadmin = user?.email === SUPERADMIN_EMAIL;
 
@@ -535,13 +541,13 @@ function AppShell({ user, profile, theme, toggleTheme, authReady, authError, sig
           <div className="container"><div className="error-box">{authError}</div></div>
         )}
         {!authReady || !maintLoaded ? (
-          <div className="container section"><p>Loading…</p></div>
+          <PageLoader />
         ) : showMaintenance && !isLoginPage ? (
           <Maintenance until={maintUntil} signedIn={!!user} />
         ) : (
           <Routes>
             <Route path="/" element={<Landing user={user} />} />
-            <Route path="/login" element={<Login user={user} signIn={signIn} authError={authError} />} />
+            <Route path="/login" element={<Login user={user} signIn={signIn} signingIn={signingIn} authError={authError} />} />
             <Route path="/builder" element={<Builder user={user} />} />
             <Route path="/pro" element={<Pro user={user} />} />
             <Route path="/humanize" element={<Humanize user={user} />} />

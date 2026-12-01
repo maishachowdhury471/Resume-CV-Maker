@@ -12,6 +12,7 @@ import { extractTextFromFile, parseCvText } from "../cvParse";
 import { humanizeText, describeCounts, useHumanizeStatus, formatHumanizeUntil } from "../humanize";
 import { pageStatus, pageLabel, MAX_PAGES } from "../pagination";
 import Preview from "./Preview";
+import { PageLoader } from "./LoadingState";
 
 const STEPS = [
   "Personal Info",
@@ -177,7 +178,13 @@ export default function Builder({ user }) {
   // Load an existing doc for editing.
   useEffect(() => {
     if (!docId) return;
-    if (!user) return;
+    // A guest opening a saved-doc link must not sit on "Loading..."
+    // forever: without a signed-in user there is no document to load.
+    if (!user) {
+      setError("Sign in with Google to open your saved document.");
+      setLoading(false);
+      return;
+    }
     (async () => {
       try {
         const snap = await getDoc(doc(db, "cvs", docId));
@@ -497,7 +504,7 @@ export default function Builder({ user }) {
     e.currentTarget.style.transform = "";
   };
 
-  if (loading) return <div className="container section"><p>Loading your document…</p></div>;
+  if (loading) return <PageLoader label="Loading your document…" />;
 
   return (
     <div className="container">

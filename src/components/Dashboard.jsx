@@ -9,6 +9,7 @@ import { db, SUPERADMIN_EMAIL } from "../firebase";
 import { TEMPLATES } from "../data";
 import { useProStatus, formatProUntil } from "../pro";
 import { formatMaintenanceUntil } from "./Maintenance";
+import { PageLoader, DocGridSkeleton, TableSkeleton, LoadError } from "./LoadingState";
 
 function fmtTime(ts) {
   if (!ts) return "—";
@@ -26,12 +27,18 @@ export default function Dashboard({ user }) {
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [myPayments, setMyPayments] = useState([]);
+  const [paymentsLoading, setPaymentsLoading] = useState(false);
+  const [paymentsError, setPaymentsError] = useState("");
+  const [paymentsKey, setPaymentsKey] = useState(0);
+  const [reloadKey, setReloadKey] = useState(0);
   const { profile, isPro } = useProStatus(user);
 
   const isSuperadmin = user?.email === SUPERADMIN_EMAIL;
 
   useEffect(() => {
-    if (!user) { setMyPayments([]); return; }
+    if (!user) { setMyPayments([]); setPaymentsLoading(false); return; }
+    setPaymentsLoading(true);
+    setPaymentsError("");
     (async () => {
       try {
         const snap = await getDocs(query(
@@ -41,14 +48,17 @@ export default function Dashboard({ user }) {
         ));
         setMyPayments(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
       } catch (e) {
-        // The payments index may still be building — the plan card still works.
-        console.warn("Could not load my payments:", e.message);
+        setPaymentsError("Could not load your payments. " + e.message);
+      } finally {
+        setPaymentsLoading(false);
       }
     })();
-  }, [user]);
+  }, [user, paymentsKey]);
 
   useEffect(() => {
     if (!user) { setLoading(false); return; }
+    setLoading(true);
+    setError("");
     (async () => {
       try {
         const q = query(
@@ -64,7 +74,7 @@ export default function Dashboard({ user }) {
         setLoading(false);
       }
     })();
-  }, [user]);
+  }, [user, reloadKey]);
 
   const duplicate = async (d) => {
     try {
@@ -126,7 +136,7 @@ export default function Dashboard({ user }) {
           </>
         )}
       </div>
-      {error && <div className="error-box">{error}</div>}
+      {error && <LoadError message={error} onRetry={() => setReloadKey((k) => k + 1)} />}
       <div style={{ marginBottom: "1.5rem", display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
         <button className="btn" onClick={() => navigate("/builder")}>+ Create new CV</button>
         <button className="btn ghost" onClick={() => navigate("/builder?type=Resume")}>+ Create new Resume</button>
@@ -136,7 +146,7 @@ export default function Dashboard({ user }) {
         )}
       </div>
       {loading ? (
-        <p>Loading your documents…</p>
+        <DocGridSkeleton />
       ) : docs.length === 0 ? (
         <div className="card" style={{ textAlign: "center" }}>
           <h3>No documents yet</h3>
@@ -168,26 +178,34 @@ export default function Dashboard({ user }) {
           ))}
         </div>
       )}
-      {myPayments.length > 0 && (
+      {user && (paymentsLoading || paymentsError || myPayments.length > 0) && (
         <div className="card" style={{ marginTop: "1.5rem", overflowX: "auto" }}>
           <h3>My payments</h3>
-          <table className="tbl">
-            <thead><tr><th>Date</th><th>Plan</th><th>Amount</th><th>TrxID</th><th>Status</th></tr></thead>
-            <tbody>
-              {myPayments.map((p) => (
-                <tr key={p.id}>
-                  <td>{fmtTime(p.createdAt)}</td>
-                  <td>{p.package || p.plan || "Pro"}</td>
-                  <td>৳{p.amount}</td>
-                  <td>{p.trxId || p.tran_id || "—"}</td>
-                  <td><span className={`status-chip ${p.status}`}>{p.status}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-            Demo payments activate Pro or Humanize automatically after a successful payment.
-          </p>
+          {paymentsLoading ? (
+            <TableSkeleton rows={3} cols={5} />
+          ) : paymentsError ? (
+            <LoadError message={paymentsError} onRetry={() => setPaymentsKey((k) => k + 1)} />
+          ) : (
+            <table className="tbl">
+              <thead><tr><th>Date</th><th>Plan</th><th>Amount</th><th>TrxID</th><th>Status</th></tr></thead>
+              <tbody>
+                {myPayments.map((p) => (
+                  <tr key={p.id}>
+                    <td>{fmtTime(p.createdAt)}</td>
+                    <td>{p.package || p.plan || "Pro"}</td>
+                    <td>৳{p.amount}</td>
+                    <td>{p.trxId || p.tran_id || "—"}</td>
+                    <td><span className={`status-chip ${p.status}`}>{p.status}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {!paymentsLoading && (
+            <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
+              Demo payments activate Pro or Humanize automatically after a successful payment.
+            </p>
+          )}
         </div>
       )}
     </div>
@@ -201,6 +219,7 @@ export function Superadmin({ user }) {
   const [payments, setPayments] = useState([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
   const [maint, setMaint] = useState(null);
   const [maintNow, setMaintNow] = useState(Date.now());
   const [maintMsg, setMaintMsg] = useState("");
@@ -269,6 +288,8 @@ export function Superadmin({ user }) {
 
   useEffect(() => {
     if (!user || user.email !== SUPERADMIN_EMAIL) { setLoading(false); return; }
+    setLoading(true);
+    setError("");
     (async () => {
       try {
         const [uCount, cCount] = await Promise.all([
@@ -293,7 +314,7 @@ export function Superadmin({ user }) {
         setLoading(false);
       }
     })();
-  }, [user]);
+  }, [user, reloadKey]);
 
   if (!user || user.email !== SUPERADMIN_EMAIL) {
     return (
@@ -305,12 +326,12 @@ export function Superadmin({ user }) {
     );
   }
 
-  if (loading) return <div className="container section"><p>Loading superadmin data…</p></div>;
+  if (loading) return <PageLoader label="Loading superadmin data…" />;
 
   return (
     <div className="container section">
       <h2 style={{ textAlign: "left" }}>Superadmin</h2>
-      {error && <div className="error-box">{error}</div>}
+      {error && <LoadError message={error} onRetry={() => setReloadKey((k) => k + 1)} />}
       {stats && (
         <>
           <div className="stat-grid">

@@ -3,7 +3,7 @@
 // connected yet, it says so honestly and no payment can be started.
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CreditCard } from "lucide-react";
+import { CreditCard, LoaderCircle } from "lucide-react";
 import { SSL_DEMO_ENABLED, SSL_PLANS, startSslPayment } from "../ssl";
 
 export default function SslDemoPay({ planId, user }) {
@@ -64,7 +64,13 @@ export default function SslDemoPay({ planId, user }) {
           </label>
           {error && <div className="error-box">{error}</div>}
           <button className="btn" type="button" onClick={pay} disabled={busy}>
-            {busy ? "Opening the payment page…" : `Pay ৳${plan.amount} online (demo)`}
+            {busy ? (
+              <>
+                <LoaderCircle className="icon-inline spin-icon" size={16} /> Opening the payment page…
+              </>
+            ) : (
+              `Pay ৳${plan.amount} online (demo)`
+            )}
           </button>
           <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
             Demo only: on the test payment page use the sandbox test card

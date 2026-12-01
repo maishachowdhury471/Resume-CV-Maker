@@ -10,6 +10,7 @@
   --accent-soft: #dbeafe;
   --danger: #dc2626;
   --success: #059669;
+  --loader-accent: #0b3d22;
   --shadow: 0 10px 30px rgba(17, 24, 39, 0.08);
   --radius: 16px;
   --font: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -26,6 +27,7 @@
   --accent: #60a5fa;
   --accent-2: #a78bfa;
   --accent-soft: #1e3a5f;
+  --loader-accent: #86efac;
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
 * { box-sizing: border-box; }
@@ -793,4 +795,78 @@ img { max-width: 100%; }
 @media (max-width: 600px) {
   .humanize-cols { grid-template-columns: 1fr; }
   .modal { padding: 1rem; }
+}
+
+/* ---- Loading states (2026-12-01): one shared loader + skeletons,
+   used everywhere data comes from the backend. Deep-green brand
+   accent (leaf green in dark mode), dark-mode aware, clean at 390px. */
+.loading-page {
+  min-height: 55vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+}
+.loading-page-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+.loading-logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+.loading-spin {
+  color: var(--loader-accent);
+  animation: loadingSpin 1s linear infinite;
+}
+@keyframes loadingSpin { to { transform: rotate(360deg); } }
+.loading-label {
+  color: var(--muted);
+  font-size: 1.05rem;
+  margin: 0;
+  line-height: 1.5;
+}
+.loading-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+.loading-section .loading-spin { width: 28px; height: 28px; }
+.spin-icon { animation: loadingSpin 1s linear infinite; }
+/* Shimmer skeletons — same shape as the content they stand in for,
+   so nothing jumps when the real data arrives. */
+.skeleton {
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.4s ease infinite;
+}
+@keyframes skeletonShimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+.skeleton-line { height: 14px; }
+.skeleton-title { height: 20px; width: 55%; }
+.skeleton-btn { height: 34px; width: 90px; border-radius: 10px; }
+.skeleton-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.2rem;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-spin, .spin-icon, .skeleton { animation: none; }
+  .skeleton { background: var(--surface-2); }
 }
