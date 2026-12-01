@@ -313,7 +313,7 @@ export function Superadmin({ user }) {
         const humanizePayments = payments.filter((p) => String(p.plan || "").startsWith("humanize-"));
         const paymentsTable = (list) => (
           <table className="tbl">
-            <thead><tr><th>Date</th><th>User</th><th>Plan</th><th>Amount</th><th>TrxID</th><th>Sent from</th><th>Status</th><th>Action</th></tr></thead>
+            <thead><tr><th>Date</th><th>User</th><th>Plan</th><th>Amount</th><th>Method</th><th>TrxID</th><th>Sent from</th><th>Status</th><th>Action</th></tr></thead>
             <tbody>
               {list.map((p) => (
                 <tr key={p.id}>
@@ -321,8 +321,9 @@ export function Superadmin({ user }) {
                   <td>{p.userName || "—"}<br /><span style={{ color: "var(--muted)" }}>{p.userEmail}</span></td>
                   <td>{p.package || p.plan || "Pro"}</td>
                   <td>৳{p.amount}</td>
-                  <td>{p.trxId}</td>
-                  <td>{p.senderNumber}</td>
+                  <td>{p.provider === "sslcommerz-sandbox" ? "SSLCommerz demo" : "bKash"}</td>
+                  <td>{p.trxId || p.tran_id || "—"}</td>
+                  <td>{p.senderNumber || "—"}</td>
                   <td><span className={`status-chip ${p.status}`}>{p.status}</span></td>
                   <td>
                     {p.status === "pending" ? (
@@ -341,19 +342,22 @@ export function Superadmin({ user }) {
           <>
             {payMsg && <div className="notice">{payMsg}</div>}
             <div className="card" style={{ marginBottom: "1.5rem", overflowX: "auto" }}>
-              <h3>bKash payment requests — Pro ({proPayments.length})</h3>
+              <h3>Payment requests — Pro ({proPayments.length})</h3>
               <p style={{ color: "var(--muted)" }}>
-                Check the TrxID in your bKash app first. Approve gives the user Pro for 30 days from now.
+                bKash: check the TrxID in your bKash app first. SSLCommerz demo payments
+                are already verified and auto-activated — they need no approval.
+                Approve gives the user Pro for 30 days from now.
               </p>
               {proPayments.length === 0 ? (
                 <p>No Pro payment requests yet.</p>
               ) : paymentsTable(proPayments)}
             </div>
             <div className="card" style={{ marginBottom: "1.5rem", overflowX: "auto" }}>
-              <h3>bKash payment requests — Humanize ({humanizePayments.length})</h3>
+              <h3>Payment requests — Humanize ({humanizePayments.length})</h3>
               <p style={{ color: "var(--muted)" }}>
-                Check the TrxID in your bKash app first. Approve gives the user Humanize for the
-                plan&apos;s days from now — 10 days for ৳49, 1 month for ৳99.
+                bKash: check the TrxID in your bKash app first. SSLCommerz demo payments
+                are already verified and auto-activated — they need no approval.
+                Approve gives the user Humanize for the plan&apos;s days from now — 10 days for ৳49, 1 month for ৳99.
               </p>
               {humanizePayments.length === 0 ? (
                 <p>No Humanize payment requests yet.</p>

@@ -21,6 +21,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../firebase";
 import { BKASH_NUMBER, HUMANIZE_PLANS, useHumanizeStatus, formatHumanizeUntil } from "../humanize";
+import SslDemoPay from "./SslDemoPay";
 
 function fmtTime(ts) {
   if (!ts) return "—";
@@ -232,6 +233,8 @@ export default function Humanize({ user }) {
         </div>
       </div>
 
+      <SslDemoPay planId={planId} user={user} />
+
       {user && myPayments.length > 0 && (
         <div className="card" style={{ marginTop: "1.5rem", overflowX: "auto" }}>
           <h3>My Humanize payment requests</h3>
@@ -243,7 +246,7 @@ export default function Humanize({ user }) {
                   <td>{fmtTime(p.createdAt)}</td>
                   <td>{p.package || p.plan || "—"}</td>
                   <td>৳{p.amount}</td>
-                  <td>{p.trxId}</td>
+                  <td>{p.trxId || p.tran_id || "—"}</td>
                   <td><span className={`status-chip ${p.status}`}>{p.status}</span></td>
                 </tr>
               ))}

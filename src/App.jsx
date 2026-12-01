@@ -22,6 +22,7 @@ import About from "./components/About";
 import Privacy from "./components/Privacy";
 import Terms from "./components/Terms";
 import Humanize from "./components/Humanize";
+import PaymentStatus from "./components/PaymentStatus";
 
 // Premium navbar: one clean row, sticky. Desktop shows the links inline.
 // On phones the links move into a hamburger menu, so the bar never wraps
@@ -472,6 +473,7 @@ function AppShell({ user, profile, theme, toggleTheme, authReady, authError, sig
             <Route path="/builder" element={<Builder user={user} />} />
             <Route path="/pro" element={<Pro user={user} />} />
             <Route path="/humanize" element={<Humanize user={user} />} />
+            <Route path="/payment-status" element={<PaymentStatus />} />
             <Route path="/dashboard" element={<Dashboard user={user} />} />
             <Route path="/profile" element={<ProfileSettings user={user} theme={theme} toggleTheme={toggleTheme} />} />
             <Route path="/about" element={<About />} />

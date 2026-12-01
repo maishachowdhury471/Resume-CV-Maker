@@ -14,6 +14,7 @@ import {
 } from "firebase/firestore";
 import { db } from "../firebase";
 import { BKASH_NUMBER, PRO_PRICE_BDT, PRO_DAYS, useProStatus, formatProUntil } from "../pro";
+import SslDemoPay from "./SslDemoPay";
 
 function fmtTime(ts) {
   if (!ts) return "—";
@@ -196,6 +197,8 @@ export default function Pro({ user }) {
         </div>
       </div>
 
+      <SslDemoPay planId="pro" user={user} />
+
       <div className="card" style={{ marginTop: "1.5rem" }}>
         <h3><Sparkles size={18} className="icon-inline" /> Need Humanize?</h3>
         <p>
@@ -217,7 +220,7 @@ export default function Pro({ user }) {
                   <td>{fmtTime(p.createdAt)}</td>
                   <td>{p.package || p.plan || "Pro"}</td>
                   <td>৳{p.amount}</td>
-                  <td>{p.trxId}</td>
+                  <td>{p.trxId || p.tran_id || "—"}</td>
                   <td><span className={`status-chip ${p.status}`}>{p.status}</span></td>
                 </tr>
               ))}
