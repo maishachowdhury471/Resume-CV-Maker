@@ -511,21 +511,22 @@ img { max-width: 100%; }
   .login-card h1 { font-size: 1.3rem; }
   .google-btn { font-size: 1rem; padding: 0.9rem 1rem; }
 }
-/* Pro package + bKash payment page (bKash-style pink, NOT bKash's own page) */
+/* Pro package page (pink hero) */
 .pro-badge { display: inline-block; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; padding: 0.2rem 0.55rem; border-radius: 999px; background: #e2136e; color: #fff; vertical-align: middle; margin-left: 0.4rem; }
 .tpl-card.locked { cursor: pointer; }
 .tpl-card.locked .tpl-mini { filter: grayscale(0.35); }
 .lock-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(17, 24, 39, 0.45); color: #fff; font-weight: 800; font-size: 1.05rem; border-radius: 10px; }
 .btn.bkash-btn, .bkash-btn { background: linear-gradient(135deg, #e2136e, #f43f8e); box-shadow: 0 6px 18px rgba(226, 19, 110, 0.35); color: #fff; }
+/* Maintenance banner (superadmin only): slim amber bar at the very
+   top of every page while maintenance mode is on, with a Turn off
+   button. Same colours in light and dark mode. */
+.maintenance-banner { background: #92400e; color: #fff; display: flex; align-items: center; justify-content: center; gap: 0.6rem 1rem; flex-wrap: wrap; padding: 0.55rem 1rem; font-weight: 600; text-align: center; }
+.maintenance-banner .btn { background: #fff; color: #92400e; box-shadow: none; }
 .bkash-hero { background: linear-gradient(135deg, #e2136e, #f43f8e); color: #fff; border-radius: 22px; padding: 2rem 1.6rem; box-shadow: var(--shadow); }
 .bkash-hero h1 { margin: 0.3rem 0 0.6rem; }
 .bkash-hero p { color: rgba(255, 255, 255, 0.94); margin: 0.4rem 0; line-height: 1.6; }
 .bkash-eyebrow { font-weight: 800; letter-spacing: 0.05em; font-size: 0.85rem; text-transform: uppercase; margin: 0; }
 .pro-active { font-weight: 800; }
-.bkash-card { border-top: 4px solid #e2136e; }
-.bkash-steps { line-height: 1.7; padding-left: 1.2rem; }
-.bkash-steps li { margin-bottom: 1rem; }
-.bkash-number { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; font-size: 1.5rem; font-weight: 800; letter-spacing: 0.04em; margin: 0.6rem 0; }
 .status-chip { display: inline-block; font-size: 0.78rem; font-weight: 800; padding: 0.2rem 0.6rem; border-radius: 999px; text-transform: capitalize; }
 .status-chip.pending { background: #fef3c7; color: #92400e; }
 .status-chip.approved { background: #dcfce7; color: #15803d; }
@@ -679,7 +680,7 @@ img { max-width: 100%; }
 .ld-faq-item.open .ld-faq-arrow { transform: rotate(45deg); background: var(--ld-leaf-soft); }
 .ld-faq-a { padding: 0 1.25rem 1.15rem; color: var(--muted); line-height: 1.65; margin: 0; }
 
-/* Pro banner — dark green card, bKash pink button kept */
+/* Pro banner — dark green card, pink button kept */
 .landing .pro-banner.ld-pro { background: linear-gradient(135deg, #0b3d22, #166534); border: none; color: #fff; }
 .landing .pro-banner.ld-pro h2 { color: #fff; text-align: center; }
 .landing .pro-banner.ld-pro .sub { color: rgba(255, 255, 255, 0.88); text-align: center; margin-left: auto; margin-right: auto; }

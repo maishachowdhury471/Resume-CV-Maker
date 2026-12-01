@@ -19,14 +19,10 @@
 import { useEffect, useState } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "./firebase";
-import { BKASH_NUMBER } from "./pro";
 
-export { BKASH_NUMBER };
-
-// Humanize plans — same manual bKash system as Pro: the user sends
-// the money with bKash Send Money to BKASH_NUMBER, enters the TrxID
-// + sender number on /humanize, Maisha approves in Superadmin, and
-// Humanize is active for the plan's days from approval. No auto-renew.
+// Humanize plans — paid online (SSLCommerz demo): the user pays on the
+// SSLCommerz payment page and Humanize activates automatically after
+// a successful payment, for the plan's days from payment. No auto-renew.
 export const HUMANIZE_PLANS = [
   { id: "humanize-49", price: 49, days: 10, label: "Humanize — 10 days", short: "৳49 / 10 days" },
   { id: "humanize-99", price: 99, days: 30, label: "Humanize — 1 month", short: "৳99 / 1 month" },

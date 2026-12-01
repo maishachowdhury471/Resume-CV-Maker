@@ -46,7 +46,7 @@ export async function startSslPayment(planId, user, phone) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (data.error === "not-configured") {
-      throw new Error("Demo payment is not connected yet — please pay with bKash for now.");
+      throw new Error("Demo payment is not connected yet. Please try again later.");
     }
     throw new Error(data.message || data.error || "Could not start the demo payment.");
   }

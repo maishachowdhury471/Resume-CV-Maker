@@ -1,6 +1,6 @@
 // "Pay online (SSLCommerz demo)" card — shared by /pro and /humanize.
 // Demo / test mode: no real money moves. If the demo server is not
-// connected yet, it says so honestly and the bKash flow stays the way to pay.
+// connected yet, it says so honestly and no payment can be started.
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { CreditCard } from "lucide-react";
@@ -33,7 +33,7 @@ export default function SslDemoPay({ planId, user }) {
   };
 
   return (
-    <div className="card" style={{ marginTop: "1.5rem" }}>
+    <div className="card">
       <h3><CreditCard size={18} className="icon-inline" /> Pay online — SSLCommerz demo</h3>
       <p>
         <strong>Demo / test mode — no real money moves.</strong> Pay with a card,
@@ -42,7 +42,7 @@ export default function SslDemoPay({ planId, user }) {
       </p>
       {!SSL_DEMO_ENABLED ? (
         <p className="notice">
-          Demo payment is not connected yet — please pay with bKash above for now.
+          Demo payment is not connected yet. Please try again later.
         </p>
       ) : !user ? (
         <p className="notice">

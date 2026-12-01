@@ -1,6 +1,7 @@
-// Terms & Conditions (/terms) — free use, Pro rules (manual bKash,
-// ৳199/month, 30 days from approval, no refunds after approval),
-// ownership of user content, fair use. Only the real site rules.
+// Terms & Conditions (/terms) — free use, Pro rules (online demo
+// payment, ৳199/month, 30 days from payment, no refunds after
+// activation), ownership of user content, fair use. Only the real
+// site rules.
 
 import { Link } from "react-router-dom";
 import { Mail, Phone } from "lucide-react";
@@ -27,24 +28,27 @@ export default function Terms() {
       <ul className="info-list">
         <li>Pro unlocks all 20 templates and all 20 template colours.</li>
         <li>
-          Payment is manual: send ৳199 with bKash Send Money to{" "}
-          <strong>01727687830</strong>, then enter your TrxID (transaction
-          ID) and the number you sent from on the{" "}
-          <Link to="/pro">Go Pro</Link> page.
+          Payment is online: pay ৳199 on the SSLCommerz demo payment page
+          (card, mobile banking or internet banking) from the{" "}
+          <Link to="/pro">Go Pro</Link> page. Demo / test mode: no real
+          money moves.
         </li>
         <li>
-          The site owner checks the payment and approves it. Your account
-          becomes Pro for <strong>30 days from approval</strong>.
+          The payment is verified automatically. Your account becomes Pro
+          for <strong>30 days from payment</strong>.
         </li>
         <li>
           There is no auto-renew — Pro simply ends after 30 days unless you
           pay again.
         </li>
         <li>
-          No refunds after approval: once your Pro account is approved and
-          active, the payment cannot be refunded.
+          No refunds after activation: once your Pro account is active,
+          the payment cannot be refunded.
         </li>
-        <li>We never ask for your bKash PIN or password.</li>
+        <li>
+          Payments are made only on the secure SSLCommerz payment page —
+          we never ask for your card details, PIN or password on this site.
+        </li>
       </ul>
 
       <h2>Humanize — ৳49 / 10 days and ৳99 / 1 month</h2>
@@ -60,29 +64,32 @@ export default function Terms() {
           <strong>৳99 for 1 month</strong>.
         </li>
         <li>
-          Payment is manual: send the plan amount with bKash Send Money to{" "}
-          <strong>01727687830</strong>, then enter your TrxID (transaction
-          ID) and the number you sent from on the{" "}
-          <Link to="/humanize">Humanize</Link> page.
+          Payment is online: pay the plan amount on the SSLCommerz demo
+          payment page (card, mobile banking or internet banking)
+          from the <Link to="/humanize">Humanize</Link> page. Demo / test
+          mode: no real money moves.
         </li>
         <li>
-          The site owner checks the payment and approves it. Your account
-          gets Humanize for <strong>10 days (৳49 plan) or 30 days (৳99
-          plan) from approval</strong>.
+          The payment is verified automatically. Your account gets
+          Humanize for <strong>10 days (৳49 plan) or 30 days (৳99
+          plan) from payment</strong>.
         </li>
         <li>
           There is no auto-renew — Humanize simply ends when the days run
           out unless you pay again.
         </li>
         <li>
-          No refunds after approval: once your Humanize plan is approved
-          and active, the payment cannot be refunded.
+          No refunds after activation: once your Humanize plan is active,
+          the payment cannot be refunded.
         </li>
         <li>
           Humanize does not promise a &ldquo;100% human&rdquo; result and
           does not guarantee passing any AI detector.
         </li>
-        <li>We never ask for your bKash PIN or password.</li>
+        <li>
+          Payments are made only on the secure SSLCommerz payment page —
+          we never ask for your card details, PIN or password on this site.
+        </li>
       </ul>
 
       <h2>Your content</h2>
@@ -95,9 +102,8 @@ export default function Terms() {
 
       <h2>Fair use</h2>
       <p>
-        Do not misuse the site — do not try to break it, abuse the payment
-        system, or submit fake payment requests. Accounts that abuse the
-        site may be blocked.
+        Do not misuse the site — do not try to break it or abuse the
+        payment system. Accounts that abuse the site may be blocked.
       </p>
 
       <h2>The service</h2>

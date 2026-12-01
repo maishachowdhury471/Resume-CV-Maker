@@ -1,6 +1,6 @@
 // Privacy Policy (/privacy) — what is collected, how it is stored,
 // who can see it. Plain, honest, and only about the real site:
-// Google Sign-In only, Firestore storage, manual bKash Pro.
+// Google Sign-In only, Firestore storage, SSLCommerz demo payments.
 
 import { Mail, Phone } from "lucide-react";
 
@@ -27,10 +27,10 @@ export default function Privacy() {
           experience, skills, projects and certifications.
         </li>
         <li>
-          <strong>Pro and Humanize payment requests:</strong> if you pay for
-          Pro or Humanize, we store the bKash TrxID (transaction ID) and
-          the number you sent the money from, so we can check the payment
-          and approve your plan.
+          <strong>Pro and Humanize payments:</strong> if you pay for
+          Pro or Humanize, we store the payment record (transaction ID,
+          plan, amount and date) so your plan can be activated and shown
+          on your dashboard.
         </li>
         <li>
           <strong>Upload and Humanize on your device:</strong> when you
@@ -57,7 +57,7 @@ export default function Privacy() {
       <ul className="info-list">
         <li>We never sell your personal data to anyone.</li>
         <li>We never share your CVs or your email address with advertisers or other companies.</li>
-        <li>We never ask for your bKash PIN or password, or your Google password.</li>
+        <li>We never ask for your card details, PIN or password, or your Google password.</li>
       </ul>
 
       <h2>Deleting your data</h2>

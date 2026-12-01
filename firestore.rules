@@ -15,8 +15,8 @@ service cloud.firestore {
     // User profiles: each user can read/write ONLY their own doc.
     // Superadmin can read all user docs. Superadmin can also update
     // ONLY the Pro fields (proUntil, isPro) and the Humanize fields
-    // (humanizeUntil, humanizePlan) of any user — that is how a bKash
-    // payment approval turns a user Pro or activates Humanize.
+    // (humanizeUntil, humanizePlan) of any user — that is how the
+    // server activates Pro or Humanize after a verified demo payment.
     // Nothing else about another user's profile can be changed by
     // the superadmin.
     // The email is NEVER changeable from the site: an owner update may
@@ -75,6 +75,16 @@ service cloud.firestore {
       allow read: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isSuperadmin());
       allow create: if isSignedIn() && request.resource.data.ownerUid == request.auth.uid;
       allow update, delete: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // Maintenance mode: the superadmin turns the whole site into
+    // maintenance mode from the Superadmin page, for a chosen time
+    // (30 minutes to 7 days). Everyone can READ the flag — that is
+    // how the site knows to show the maintenance page, including
+    // guests who are not signed in. Only the superadmin can WRITE it.
+    match /config/{docId} {
+      allow read: if true;
+      allow write: if isSuperadmin();
     }
 
     // Deny everything else.

@@ -9,7 +9,7 @@ import {
   getRedirectResult,
   signOut,
 } from "firebase/auth";
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, serverTimestamp, onSnapshot } from "firebase/firestore";
 import { auth, db, googleProvider, SUPERADMIN_EMAIL } from "./firebase";
 import { useProStatus } from "./pro";
 import Landing from "./components/Landing";
@@ -23,6 +23,7 @@ import Privacy from "./components/Privacy";
 import Terms from "./components/Terms";
 import Humanize from "./components/Humanize";
 import PaymentStatus from "./components/PaymentStatus";
+import Maintenance, { formatMaintenanceUntil } from "./components/Maintenance";
 
 // Premium navbar: one clean row, sticky. Desktop shows the links inline.
 // On phones the links move into a hamburger menu, so the bar never wraps
@@ -451,21 +452,92 @@ export default function App() {
   );
 }
 
+// Slim banner the superadmin sees on every page while maintenance
+// mode is on — with a working "Turn off" button, so it can be
+// switched off from anywhere without opening the dashboard.
+function MaintenanceBanner({ user, until }) {
+  const [busy, setBusy] = useState(false);
+  const turnOff = async () => {
+    setBusy(true);
+    try {
+      await setDoc(doc(db, "config", "maintenance"), {
+        enabled: false,
+        until: null,
+        updatedAt: serverTimestamp(),
+        updatedBy: user.email,
+      });
+    } catch (e) {
+      console.warn("Could not turn off maintenance:", e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="maintenance-banner">
+      <span>
+        Maintenance mode is ON
+        {until ? ` — back ${formatMaintenanceUntil(until)} (Dhaka time)` : ""}
+      </span>
+      <button type="button" className="btn small" onClick={turnOff} disabled={busy}>
+        {busy ? "Turning off…" : "Turn off"}
+      </button>
+    </div>
+  );
+}
+
 // The shell lives inside <BrowserRouter> so it can read the route.
 // Maisha (2026-12-01): the sign-in page (/login) has NO header and NO
 // footer — just the sign-in card plus a Home link in the top-left corner
 // (that link lives in Login.jsx). Every other page keeps header + footer.
 function AppShell({ user, profile, theme, toggleTheme, authReady, authError, signIn }) {
   const isLoginPage = useLocation().pathname === "/login";
+  const isSuperadmin = user?.email === SUPERADMIN_EMAIL;
+
+  // Maintenance mode (config/maintenance in Firestore), live via
+  // onSnapshot — the site switches the moment the superadmin turns
+  // it on or off, with no refresh. Maintenance is ACTIVE when
+  // enabled is true and the end time (if any) is still ahead; the
+  // 30-second clock re-checks expiry because the document itself
+  // does not change when the time runs out. Until both the auth
+  // state and the maintenance document have loaded, the shell shows
+  // "Loading…" — the maintenance page is never flashed before we
+  // know who the user is.
+  const [maintenance, setMaintenance] = useState(null);
+  const [maintLoaded, setMaintLoaded] = useState(false);
+  const [maintNow, setMaintNow] = useState(Date.now());
+  useEffect(() => {
+    const unsub = onSnapshot(
+      doc(db, "config", "maintenance"),
+      (snap) => { setMaintenance(snap.exists() ? snap.data() : null); setMaintLoaded(true); },
+      () => { setMaintenance(null); setMaintLoaded(true); }
+    );
+    const timer = window.setInterval(() => setMaintNow(Date.now()), 30000);
+    return () => { unsub(); window.clearInterval(timer); };
+  }, []);
+  const maintUntil = maintenance?.until
+    ? (typeof maintenance.until.toDate === "function" ? maintenance.until.toDate() : new Date(maintenance.until))
+    : null;
+  const maintenanceActive = maintLoaded && maintenance?.enabled === true
+    && (!maintUntil || maintUntil.getTime() > maintNow);
+  // Everyone except the superadmin sees the maintenance page, on
+  // every route except /login — the sign-in page must stay reachable
+  // so the superadmin can sign in and turn maintenance off.
+  const showMaintenance = maintenanceActive && !isSuperadmin;
+
   return (
     <div className="app-shell">
+      {isSuperadmin && maintenanceActive && (
+        <MaintenanceBanner user={user} until={maintUntil} />
+      )}
       {!isLoginPage && <Header user={user} profile={profile} theme={theme} toggleTheme={toggleTheme} />}
       <main className="app-main">
         {authError && (
           <div className="container"><div className="error-box">{authError}</div></div>
         )}
-        {!authReady ? (
+        {!authReady || !maintLoaded ? (
           <div className="container section"><p>Loading…</p></div>
+        ) : showMaintenance && !isLoginPage ? (
+          <Maintenance until={maintUntil} signedIn={!!user} />
         ) : (
           <Routes>
             <Route path="/" element={<Landing user={user} />} />

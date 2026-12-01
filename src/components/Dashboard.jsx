@@ -3,12 +3,12 @@ import { Link, useNavigate } from "react-router-dom";
 import { Sparkles, ArrowRight } from "lucide-react";
 import {
   collection, query, where, orderBy, getDocs, deleteDoc, doc,
-  setDoc, updateDoc, serverTimestamp, Timestamp, getCountFromServer,
+  setDoc, serverTimestamp, Timestamp, getCountFromServer, onSnapshot,
 } from "firebase/firestore";
 import { db, SUPERADMIN_EMAIL } from "../firebase";
 import { TEMPLATES } from "../data";
 import { useProStatus, formatProUntil } from "../pro";
-import { humanizePlanById } from "../humanize";
+import { formatMaintenanceUntil } from "./Maintenance";
 
 function fmtTime(ts) {
   if (!ts) return "—";
@@ -170,7 +170,7 @@ export default function Dashboard({ user }) {
       )}
       {myPayments.length > 0 && (
         <div className="card" style={{ marginTop: "1.5rem", overflowX: "auto" }}>
-          <h3>My payment requests</h3>
+          <h3>My payments</h3>
           <table className="tbl">
             <thead><tr><th>Date</th><th>Plan</th><th>Amount</th><th>TrxID</th><th>Status</th></tr></thead>
             <tbody>
@@ -179,14 +179,14 @@ export default function Dashboard({ user }) {
                   <td>{fmtTime(p.createdAt)}</td>
                   <td>{p.package || p.plan || "Pro"}</td>
                   <td>৳{p.amount}</td>
-                  <td>{p.trxId}</td>
+                  <td>{p.trxId || p.tran_id || "—"}</td>
                   <td><span className={`status-chip ${p.status}`}>{p.status}</span></td>
                 </tr>
               ))}
             </tbody>
           </table>
           <p style={{ color: "var(--muted)", fontSize: "0.9rem" }}>
-            A pending request becomes Pro or Humanize once it is approved.
+            Demo payments activate Pro or Humanize automatically after a successful payment.
           </p>
         </div>
       )}
@@ -199,47 +199,71 @@ export function Superadmin({ user }) {
   const [users, setUsers] = useState([]);
   const [recent, setRecent] = useState([]);
   const [payments, setPayments] = useState([]);
-  const [payMsg, setPayMsg] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [maint, setMaint] = useState(null);
+  const [maintNow, setMaintNow] = useState(Date.now());
+  const [maintMsg, setMaintMsg] = useState("");
+  const [maintBusy, setMaintBusy] = useState(false);
 
   const loadPayments = async () => {
     const pSnap = await getDocs(query(collection(db, "payments"), orderBy("createdAt", "desc")));
     setPayments(pSnap.docs.map((d) => ({ id: d.id, ...d.data() })));
   };
 
-  // Approve: Pro for 30 days from now — or Humanize for the plan's
-  // days (10 days for the ৳49 plan, 30 days for the ৳99 plan).
-  // Payment docs without a plan are the old Pro requests.
-  const approvePayment = async (p) => {
-    setPayMsg("");
+  // Maintenance mode state, live from Firestore (config/maintenance).
+  // The clock re-checks every 30 seconds, so "Expired" shows on time
+  // even though the document itself does not change when time runs out.
+  useEffect(() => {
+    if (!user || user.email !== SUPERADMIN_EMAIL) return undefined;
+    const unsub = onSnapshot(
+      doc(db, "config", "maintenance"),
+      (snap) => setMaint(snap.exists() ? snap.data() : null),
+      () => setMaint(null)
+    );
+    const timer = window.setInterval(() => setMaintNow(Date.now()), 30000);
+    return () => { unsub(); window.clearInterval(timer); };
+  }, [user]);
+
+  const maintUntil = maint?.until
+    ? (typeof maint.until.toDate === "function" ? maint.until.toDate() : new Date(maint.until))
+    : null;
+  const maintActive = Boolean(maint?.enabled) && (!maintUntil || maintUntil.getTime() > maintNow);
+  const maintExpired = Boolean(maint?.enabled) && maintUntil && maintUntil.getTime() <= maintNow;
+
+  const turnMaintenanceOn = async (minutes) => {
+    setMaintMsg("");
+    setMaintBusy(true);
     try {
-      const plan = humanizePlanById(p.plan);
-      if (plan) {
-        const until = Timestamp.fromDate(new Date(Date.now() + plan.days * 24 * 60 * 60 * 1000));
-        await updateDoc(doc(db, "users", p.userId), { humanizeUntil: until, humanizePlan: plan.id });
-        await updateDoc(doc(db, "payments", p.id), { status: "approved", decidedAt: serverTimestamp() });
-        setPayMsg(`Approved — ${p.userName || p.userEmail} has Humanize (${plan.label}) until ${until.toDate().toLocaleDateString()}.`);
-      } else {
-        const until = Timestamp.fromDate(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000));
-        await updateDoc(doc(db, "users", p.userId), { proUntil: until, isPro: true });
-        await updateDoc(doc(db, "payments", p.id), { status: "approved", decidedAt: serverTimestamp() });
-        setPayMsg(`Approved — ${p.userName || p.userEmail} is Pro until ${until.toDate().toLocaleDateString()}.`);
-      }
-      await loadPayments();
+      await setDoc(doc(db, "config", "maintenance"), {
+        enabled: true,
+        until: Timestamp.fromDate(new Date(Date.now() + minutes * 60 * 1000)),
+        updatedAt: serverTimestamp(),
+        updatedBy: user.email,
+      });
+      setMaintMsg("Maintenance mode is ON.");
     } catch (e) {
-      setPayMsg("Could not approve. " + e.message);
+      setMaintMsg("Could not turn on maintenance. " + e.message);
+    } finally {
+      setMaintBusy(false);
     }
   };
 
-  const rejectPayment = async (p) => {
-    setPayMsg("");
+  const turnMaintenanceOff = async () => {
+    setMaintMsg("");
+    setMaintBusy(true);
     try {
-      await updateDoc(doc(db, "payments", p.id), { status: "rejected", decidedAt: serverTimestamp() });
-      setPayMsg(`Rejected — ${p.userName || p.userEmail}'s request.`);
-      await loadPayments();
+      await setDoc(doc(db, "config", "maintenance"), {
+        enabled: false,
+        until: null,
+        updatedAt: serverTimestamp(),
+        updatedBy: user.email,
+      });
+      setMaintMsg("Maintenance mode is OFF.");
     } catch (e) {
-      setPayMsg("Could not reject. " + e.message);
+      setMaintMsg("Could not turn off maintenance. " + e.message);
+    } finally {
+      setMaintBusy(false);
     }
   };
 
@@ -294,7 +318,6 @@ export function Superadmin({ user }) {
             <div className="stat"><div className="v">{stats.cvs}</div><div className="l">Total CVs / Resumes</div></div>
             <div className="stat"><div className="v">{TEMPLATES.length}</div><div className="l">Templates</div></div>
             <div className="stat"><div className="v">{Object.keys(stats.perTemplate).length}</div><div className="l">Templates in use</div></div>
-            <div className="stat"><div className="v">{payments.filter((p) => p.status === "pending").length}</div><div className="l">Pending payments</div></div>
             <div className="stat"><div className="v">{users.filter((u) => u.proUntil && u.proUntil.toDate && u.proUntil.toDate() > new Date()).length}</div><div className="l">Pro users now</div></div>
             <div className="stat"><div className="v">{users.filter((u) => u.humanizeUntil && u.humanizeUntil.toDate && u.humanizeUntil.toDate() > new Date()).length}</div><div className="l">Humanize users now</div></div>
           </div>
@@ -313,7 +336,7 @@ export function Superadmin({ user }) {
         const humanizePayments = payments.filter((p) => String(p.plan || "").startsWith("humanize-"));
         const paymentsTable = (list) => (
           <table className="tbl">
-            <thead><tr><th>Date</th><th>User</th><th>Plan</th><th>Amount</th><th>Method</th><th>TrxID</th><th>Sent from</th><th>Status</th><th>Action</th></tr></thead>
+            <thead><tr><th>Date</th><th>User</th><th>Plan</th><th>Amount</th><th>Method</th><th>TrxID</th><th>Status</th></tr></thead>
             <tbody>
               {list.map((p) => (
                 <tr key={p.id}>
@@ -321,18 +344,9 @@ export function Superadmin({ user }) {
                   <td>{p.userName || "—"}<br /><span style={{ color: "var(--muted)" }}>{p.userEmail}</span></td>
                   <td>{p.package || p.plan || "Pro"}</td>
                   <td>৳{p.amount}</td>
-                  <td>{p.provider === "sslcommerz-sandbox" ? "SSLCommerz demo" : "bKash"}</td>
+                  <td>{p.provider === "sslcommerz-sandbox" ? "SSLCommerz demo" : "—"}</td>
                   <td>{p.trxId || p.tran_id || "—"}</td>
-                  <td>{p.senderNumber || "—"}</td>
                   <td><span className={`status-chip ${p.status}`}>{p.status}</span></td>
-                  <td>
-                    {p.status === "pending" ? (
-                      <span style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
-                        <button className="btn small" onClick={() => approvePayment(p)}>Approve</button>
-                        <button className="btn ghost small" onClick={() => rejectPayment(p)}>Reject</button>
-                      </span>
-                    ) : "—"}
-                  </td>
                 </tr>
               ))}
             </tbody>
@@ -340,27 +354,73 @@ export function Superadmin({ user }) {
         );
         return (
           <>
-            {payMsg && <div className="notice">{payMsg}</div>}
-            <div className="card" style={{ marginBottom: "1.5rem", overflowX: "auto" }}>
-              <h3>Payment requests — Pro ({proPayments.length})</h3>
+            <div className="card" style={{ marginBottom: "1.5rem" }}>
+              <h3>Maintenance mode</h3>
+              <p>
+                Status:{" "}
+                <strong>
+                  {maintActive
+                    ? `On${maintUntil ? ` until ${formatMaintenanceUntil(maintUntil)}` : ""}`
+                    : maintExpired
+                      ? "Expired — the time ran out, so the site is open again"
+                      : "Off"}
+                </strong>
+              </p>
               <p style={{ color: "var(--muted)" }}>
-                bKash: check the TrxID in your bKash app first. SSLCommerz demo payments
-                are already verified and auto-activated — they need no approval.
-                Approve gives the user Pro for 30 days from now.
+                While maintenance is on, everyone except you sees the
+                maintenance page. You can still use the whole site. It
+                turns off by itself when the time ends, or turn it off
+                now.
+              </p>
+              <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
+                {[
+                  { label: "30 minutes", minutes: 30 },
+                  { label: "1 hour", minutes: 60 },
+                  { label: "2 hours", minutes: 120 },
+                  { label: "3 hours", minutes: 180 },
+                  { label: "1 day", minutes: 1440 },
+                  { label: "3 days", minutes: 4320 },
+                  { label: "7 days", minutes: 10080 },
+                ].map((d) => (
+                  <button
+                    key={d.label}
+                    type="button"
+                    className="btn small"
+                    disabled={maintBusy}
+                    onClick={() => turnMaintenanceOn(d.minutes)}
+                  >
+                    {d.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="btn ghost small"
+                  disabled={maintBusy || (!maint?.enabled && !maintExpired)}
+                  onClick={turnMaintenanceOff}
+                >
+                  Turn off maintenance
+                </button>
+              </div>
+              {maintMsg && <p style={{ marginTop: "0.8rem" }}>{maintMsg}</p>}
+            </div>
+            <div className="card" style={{ marginBottom: "1.5rem", overflowX: "auto" }}>
+              <h3>Payments — Pro ({proPayments.length})</h3>
+              <p style={{ color: "var(--muted)" }}>
+                SSLCommerz demo payments are verified and auto-activated —
+                they need no approval. This table is the payment history.
               </p>
               {proPayments.length === 0 ? (
-                <p>No Pro payment requests yet.</p>
+                <p>No Pro payments yet.</p>
               ) : paymentsTable(proPayments)}
             </div>
             <div className="card" style={{ marginBottom: "1.5rem", overflowX: "auto" }}>
-              <h3>Payment requests — Humanize ({humanizePayments.length})</h3>
+              <h3>Payments — Humanize ({humanizePayments.length})</h3>
               <p style={{ color: "var(--muted)" }}>
-                bKash: check the TrxID in your bKash app first. SSLCommerz demo payments
-                are already verified and auto-activated — they need no approval.
-                Approve gives the user Humanize for the plan&apos;s days from now — 10 days for ৳49, 1 month for ৳99.
+                SSLCommerz demo payments are verified and auto-activated —
+                they need no approval. This table is the payment history.
               </p>
               {humanizePayments.length === 0 ? (
-                <p>No Humanize payment requests yet.</p>
+                <p>No Humanize payments yet.</p>
               ) : paymentsTable(humanizePayments)}
             </div>
           </>

@@ -56,7 +56,7 @@ export default function PaymentStatus() {
               activation is not set up on the server yet, so <strong>{label}</strong>{" "}
               is not active yet. Please keep your transaction ID
               {tranId ? <> (<strong>{tranId}</strong>)</> : ""} and tell Maisha — she
-              will activate it for you. You can also pay with bKash instead.
+              will activate it for you.
             </p>
             <Link className="btn" to={isHumanize ? "/humanize" : "/pro"}>
               Back to {isHumanize ? "Humanize" : "Pro"}
@@ -70,7 +70,7 @@ export default function PaymentStatus() {
             <p>
               {REASON_TEXT[reason] || "The payment was not completed."} No money
               was taken — this is a demo, so no real money moves. You can try
-              again, or pay with bKash instead.
+              again.
             </p>
             <Link className="btn" to={isHumanize ? "/humanize" : "/pro"}>
               Try again — {isHumanize ? "Humanize" : "Pro"}
@@ -83,8 +83,7 @@ export default function PaymentStatus() {
             <h1>Payment cancelled</h1>
             <p>
               You cancelled the payment. Nothing was charged — this is a demo,
-              so no real money moves. You can pay with bKash instead, or try
-              the demo again later.
+              so no real money moves. You can try the demo again later.
             </p>
             <Link className="btn" to={isHumanize ? "/humanize" : "/pro"}>
               Back to {isHumanize ? "Humanize" : "Pro"}

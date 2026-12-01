@@ -33,7 +33,7 @@ const FAQ = [
   },
   {
     q: "What does Pro unlock?",
-    a: "Pro (৳199/month) unlocks all 20 templates and all 20 colours for 1 month. Pay with bKash Send Money — no card needed.",
+    a: "Pro (৳199/month) unlocks all 20 templates and all 20 colours for 1 month. Pay online — your plan activates automatically after payment.",
   },
 ];
 
@@ -201,7 +201,7 @@ export default function Landing({ user }) {
       <section className="ld-band" id="templates">
         <div className="section container">
           <h2>20 templates — 4 free, 16 Pro</h2>
-          <p className="sub">4 templates are free and fully editable. Pro (৳199/month, pay with bKash) unlocks all 20. Pick a design — the example content loads in, and you edit every word to make it yours. Every template has its own example person — a nurse, a teacher, a banker, a designer, an engineer, a fresher and more — so you can see how a real CV looks for that kind of job.</p>
+          <p className="sub">4 templates are free and fully editable. Pro (৳199/month) unlocks all 20. Pick a design — the example content loads in, and you edit every word to make it yours. Every template has its own example person — a nurse, a teacher, a banker, a designer, an engineer, a fresher and more — so you can see how a real CV looks for that kind of job.</p>
           <div className="ld-pills">
             <a className="ld-pill ld-pill--active" href="#templates">All templates</a>
             <a className="ld-pill" href="#tpl-cv">CV Templates</a>
@@ -316,9 +316,9 @@ export default function Landing({ user }) {
             <h2 style={{ marginTop: 0 }}><Sparkles size={22} className="icon-inline" /> Go Pro — ৳199 / month</h2>
             <p className="sub" style={{ marginBottom: "1.2rem" }}>
               4 templates are free. Pro unlocks all 20 templates and all 20 colours for 1 month.
-              Pay with bKash Send Money — no card needed.
+              Pay online — Pro activates automatically after payment.
             </p>
-            <button className="btn bkash-btn" onClick={() => navigate("/pro")}>See Pro &amp; pay with bKash <ArrowRight size={18} className="icon-inline" /></button>
+            <button className="btn bkash-btn" onClick={() => navigate("/pro")}>See Pro &amp; pay online <ArrowRight size={18} className="icon-inline" /></button>
           </div>
         </div>
       </section>
