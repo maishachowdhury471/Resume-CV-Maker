@@ -1,4 +1,5 @@
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
+import { Home } from "lucide-react";
 
 function GoogleMark() {
   return (
@@ -16,6 +17,12 @@ export default function Login({ user, signIn, authError }) {
   if (user) return <Navigate to="/dashboard" replace />;
   return (
     <div className="login-wrap">
+      {/* Maisha (2026-12-01): the sign-in page has no header or footer,
+          so this top-left Home link is the way back to the home page. */}
+      <Link className="login-home" to="/" aria-label="Back to home page">
+        <Home size={18} />
+        <span>Home</span>
+      </Link>
       <div className="login-card fade-up">
         <img src="/favicon.svg" alt="CV &amp; Resume Maker logo" className="login-logo" />
         <h1>Sign in</h1>

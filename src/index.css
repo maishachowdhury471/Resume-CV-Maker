@@ -426,7 +426,21 @@ table.tbl th { color: var(--muted); }
   .logo img { width: 30px; height: 30px; }
 }
 /* Login page — Google Sign In only */
-.login-wrap { min-height: calc(100vh - 220px); display: flex; align-items: center; justify-content: center; padding: 2rem 1rem; }
+.login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem 1rem; }
+/* Home link on the sign-in page (Maisha, 2026-12-01): the login page has
+   no header or footer, so this fixed top-left link is the way back home.
+   Deep green in light mode, leaf green in dark mode — visible in both. */
+.login-home {
+  position: fixed; top: 16px; left: 16px; z-index: 10;
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.55rem 1rem; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--border);
+  color: #0b3d22; font-weight: 700; font-size: 0.95rem; text-decoration: none;
+  box-shadow: var(--shadow);
+  transition: transform 0.15s, background 0.15s;
+}
+.login-home:hover { background: var(--surface-2); transform: translateY(-1px); }
+[data-theme="dark"] .login-home { color: #86efac; }
 .login-card {
   width: 100%; max-width: 420px; text-align: center;
   background: var(--surface); border: 1px solid var(--border); border-radius: 22px;
@@ -492,7 +506,7 @@ img { max-width: 100%; }
   .footer-svg { position: static; height: 190px; }
   .footer-brand p { max-width: none; }
   .footer-bar-inner { justify-content: center; text-align: center; }
-  .login-wrap { padding: 1.5rem 0.9rem; min-height: calc(100vh - 200px); }
+  .login-wrap { padding: 1.5rem 0.9rem; min-height: 100vh; }
   .login-card { padding: 2.1rem 1.4rem 1.9rem; border-radius: 18px; }
   .login-card h1 { font-size: 1.3rem; }
   .google-btn { font-size: 1rem; padding: 0.9rem 1rem; }

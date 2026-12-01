@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link, useLocation } from "react-router-dom";
 import { Sparkles, Sun, Moon, Menu, X, ChevronDown, Mail, Phone } from "lucide-react";
 import { FaGithub, FaLinkedin, FaFacebookF, FaInstagram, FaWhatsapp } from "react-icons/fa";
 import {
@@ -437,34 +437,53 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <div className="app-shell">
-        <Header user={user} profile={profile} theme={theme} toggleTheme={toggleTheme} />
-        <main className="app-main">
-          {authError && (
-            <div className="container"><div className="error-box">{authError}</div></div>
-          )}
-          {!authReady ? (
-            <div className="container section"><p>Loading…</p></div>
-          ) : (
-            <Routes>
-              <Route path="/" element={<Landing user={user} />} />
-              <Route path="/login" element={<Login user={user} signIn={signIn} authError={authError} />} />
-              <Route path="/builder" element={<Builder user={user} />} />
-              <Route path="/pro" element={<Pro user={user} />} />
-              <Route path="/humanize" element={<Humanize user={user} />} />
-              <Route path="/dashboard" element={<Dashboard user={user} />} />
-              <Route path="/profile" element={<ProfileSettings user={user} theme={theme} toggleTheme={toggleTheme} />} />
-              <Route path="/about" element={<About />} />
-              <Route path="/privacy" element={<Privacy />} />
-              <Route path="/terms" element={<Terms />} />
-              <Route path="/superadmin" element={<Superadmin user={user} />} />
-              <Route path="*" element={<Landing user={user} />} />
-            </Routes>
-          )}
-        </main>
-        <Footer />
-        <WhatsAppButton />
-      </div>
+      <AppShell
+        user={user}
+        profile={profile}
+        theme={theme}
+        toggleTheme={toggleTheme}
+        authReady={authReady}
+        authError={authError}
+        signIn={signIn}
+      />
     </BrowserRouter>
+  );
+}
+
+// The shell lives inside <BrowserRouter> so it can read the route.
+// Maisha (2026-12-01): the sign-in page (/login) has NO header and NO
+// footer — just the sign-in card plus a Home link in the top-left corner
+// (that link lives in Login.jsx). Every other page keeps header + footer.
+function AppShell({ user, profile, theme, toggleTheme, authReady, authError, signIn }) {
+  const isLoginPage = useLocation().pathname === "/login";
+  return (
+    <div className="app-shell">
+      {!isLoginPage && <Header user={user} profile={profile} theme={theme} toggleTheme={toggleTheme} />}
+      <main className="app-main">
+        {authError && (
+          <div className="container"><div className="error-box">{authError}</div></div>
+        )}
+        {!authReady ? (
+          <div className="container section"><p>Loading…</p></div>
+        ) : (
+          <Routes>
+            <Route path="/" element={<Landing user={user} />} />
+            <Route path="/login" element={<Login user={user} signIn={signIn} authError={authError} />} />
+            <Route path="/builder" element={<Builder user={user} />} />
+            <Route path="/pro" element={<Pro user={user} />} />
+            <Route path="/humanize" element={<Humanize user={user} />} />
+            <Route path="/dashboard" element={<Dashboard user={user} />} />
+            <Route path="/profile" element={<ProfileSettings user={user} theme={theme} toggleTheme={toggleTheme} />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/superadmin" element={<Superadmin user={user} />} />
+            <Route path="*" element={<Landing user={user} />} />
+          </Routes>
+        )}
+      </main>
+      {!isLoginPage && <Footer />}
+      <WhatsAppButton />
+    </div>
   );
 }
