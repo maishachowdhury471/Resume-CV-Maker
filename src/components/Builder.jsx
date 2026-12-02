@@ -409,6 +409,12 @@ export default function Builder({ user }) {
   const downloadPdf = async () => {
     const el = sheetRef.current;
     if (!el) return;
+    // Guests can edit and preview for free, but downloading the PDF
+    // needs Google sign-in — nothing is generated for a guest.
+    if (!user) {
+      setError("Sign in with Google to download your PDF.");
+      return;
+    }
     // A Pro template cannot be downloaded by a free user or guest.
     if (!isFreeTemplate(templateId) && !isPro) {
       setProPrompt(template);
@@ -846,7 +852,7 @@ export default function Builder({ user }) {
             {error && <div className="error-box">{error}</div>}
             {!user && (
               <div className="notice">
-                You are trying the builder as a guest. Your work is saved only on this device.
+                You are trying the builder as a guest. Your work is saved only on this device. Downloading the PDF needs sign-in.
                 <br />
                 <button className="btn small" style={{ marginTop: "0.6rem" }} onClick={() => navigate("/login")}>Sign in with Google to save</button>
               </div>
@@ -872,9 +878,13 @@ export default function Builder({ user }) {
                 <Sparkles size={14} className="icon-inline" /> Humanize
               </button>
               <button className="btn ghost small" onClick={saveNow}>Save</button>
-              <button className="btn small" onClick={downloadPdf} disabled={downloading || overLimit}>
-                {downloading ? "Making PDF…" : "Download PDF"}
-              </button>
+              {!user ? (
+                <button className="btn small" onClick={() => navigate("/login")}>Sign in to download PDF</button>
+              ) : (
+                <button className="btn small" onClick={downloadPdf} disabled={downloading || overLimit}>
+                  {downloading ? "Making PDF…" : "Download PDF"}
+                </button>
+              )}
             </span>
           </div>
           <input
