@@ -844,7 +844,7 @@ img { max-width: 100%; }
    top-right corner and is not part of the link. */
 .ad-slot { position: relative; max-width: 970px; margin: 2rem auto; }
 .ad-slot a { display: block; }
-.ad-slot img, .ad-slot video { display: block; width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--border); }
+.ad-slot img { display: block; width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--border); }
 .ad-label { position: absolute; top: 0.5rem; right: 0.5rem; background: rgba(0, 0, 0, 0.65); color: #fff; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; padding: 0.15rem 0.5rem; border-radius: 999px; }
 /* Thumbnails in the superadmin ads list. */
 .ad-thumb { width: 120px; height: 68px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); }

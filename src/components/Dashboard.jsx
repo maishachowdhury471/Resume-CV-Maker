@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Sparkles, ArrowRight, Megaphone, Upload, Trash2, Power, LoaderCircle } from "lucide-react";
+import { Sparkles, ArrowRight, Megaphone, Trash2, Power, LoaderCircle } from "lucide-react";
 import {
   collection, query, where, orderBy, getDocs, deleteDoc, doc,
   setDoc, addDoc, updateDoc, serverTimestamp, Timestamp, getCountFromServer, onSnapshot,
 } from "firebase/firestore";
-import { ref as storageRef, uploadBytesResumable, getDownloadURL, deleteObject } from "firebase/storage";
-import { db, SUPERADMIN_EMAIL, storage } from "../firebase";
+import { db, SUPERADMIN_EMAIL } from "../firebase";
 import { TEMPLATES } from "../data";
 import { useProStatus, formatProUntil } from "../pro";
 import { formatMaintenanceUntil } from "./Maintenance";
@@ -218,12 +217,14 @@ export default function Dashboard({ user }) {
   );
 }
 
-// Ads manager (Maisha, 2026-12-01): the superadmin creates ads — a
-// GIF or a video up to 10 seconds — from this card. Each ad has a
-// click link, a placement (Home / Dashboard / Builder) and a duration
-// (10 days / 30 days / 3 months). The duration counts from creation;
-// when it ends the ad stops showing by itself. Files go to Firebase
-// Storage under ads/, ad records live in the Firestore "ads"
+// Ads manager (Maisha, 2026-12-01; image/GIF-only since 2026-12-02):
+// the superadmin creates ads — an image or GIF — from this card. Each
+// ad has a click link, a placement (Home / Dashboard / Builder) and a
+// duration (10 days / 30 days / 3 months). The duration counts from
+// creation; when it ends the ad stops showing by itself. No files are
+// uploaded here: the image must already be hosted somewhere (for
+// example deployed with the site under public/ads/) and its direct
+// link is pasted in the form. Ad records live in the Firestore "ads"
 // collection. Only the superadmin can see or use this card.
 const AD_PLACEMENTS = [
   { value: "home", label: "Home page" },
@@ -235,8 +236,12 @@ const AD_DURATIONS = [
   { days: 30, label: "30 days" },
   { days: 90, label: "3 months" },
 ];
-const MAX_AD_FILE_MB = 10;
-const MAX_AD_VIDEO_SECONDS = 10;
+const AD_MEDIA_EXT = /\.(gif|jpe?g|png|webp)(\?.*)?$/i;
+function isAdMediaUrl(value) {
+  let url;
+  try { url = new URL(value.trim()); } catch { return false; }
+  return url.protocol === "https:" && AD_MEDIA_EXT.test(url.pathname + url.search);
+}
 
 function remainingDays(ad) {
   const ends = ad.endsAt && typeof ad.endsAt.toDate === "function" ? ad.endsAt.toDate() : null;
@@ -258,11 +263,10 @@ function AdsManager({ user }) {
   const [linkUrl, setLinkUrl] = useState("");
   const [placement, setPlacement] = useState("home");
   const [durationDays, setDurationDays] = useState(10);
-  const [file, setFile] = useState(null);
-  const [filePreview, setFilePreview] = useState("");
-  const [fileError, setFileError] = useState("");
+  const [mediaUrl, setMediaUrl] = useState("");
+  const [mediaOk, setMediaOk] = useState(false);
+  const [formError, setFormError] = useState("");
   const [creating, setCreating] = useState(false);
-  const [uploadPct, setUploadPct] = useState(0);
   const [formMsg, setFormMsg] = useState("");
   const [busyId, setBusyId] = useState(null);
 
@@ -282,92 +286,31 @@ function AdsManager({ user }) {
     })();
   }, [user, reloadAds]);
 
-  // The preview is a temporary browser URL — free it when it changes.
-  useEffect(() => () => { if (filePreview) URL.revokeObjectURL(filePreview); }, [filePreview]);
-
-  const pickFile = (f) => {
-    setFileError("");
-    setFormMsg("");
-    if (!f) { setFile(null); setFilePreview(""); return; }
-    const ext = (f.name.split(".").pop() || "").toLowerCase();
-    const isGif = f.type === "image/gif" || ext === "gif";
-    const isVideo = f.type === "video/mp4" || f.type === "video/webm" || ext === "mp4" || ext === "webm";
-    if (!isGif && !isVideo) {
-      setFileError("Only a GIF image or an MP4 / WebM video is allowed.");
-      setFile(null);
-      setFilePreview("");
-      return;
-    }
-    if (f.size > MAX_AD_FILE_MB * 1024 * 1024) {
-      setFileError(`The file is too big — maximum ${MAX_AD_FILE_MB} MB.`);
-      setFile(null);
-      setFilePreview("");
-      return;
-    }
-    if (isVideo) {
-      // Check the video length before accepting it — the ad must be
-      // 10 seconds or less (half a second of tolerance for rounding).
-      const probeUrl = URL.createObjectURL(f);
-      const v = document.createElement("video");
-      v.preload = "metadata";
-      v.onloadedmetadata = () => {
-        URL.revokeObjectURL(probeUrl);
-        if (v.duration > MAX_AD_VIDEO_SECONDS + 0.5) {
-          setFileError("The video is too long — maximum 10 seconds.");
-          setFile(null);
-          setFilePreview("");
-        } else {
-          setFile(f);
-          setFilePreview(URL.createObjectURL(f));
-        }
-      };
-      v.onerror = () => {
-        URL.revokeObjectURL(probeUrl);
-        setFileError("Could not read this video file. Please try another file.");
-        setFile(null);
-        setFilePreview("");
-      };
-      v.src = probeUrl;
-    } else {
-      setFile(f);
-      setFilePreview(URL.createObjectURL(f));
-    }
-  };
-
   const createAd = async () => {
-    setFileError("");
+    setFormError("");
     setFormMsg("");
-    if (!title.trim()) { setFileError("Please enter a title for this ad."); return; }
-    if (!file) { setFileError("Please choose a GIF or video file first."); return; }
+    if (!title.trim()) { setFormError("Please enter a title for this ad."); return; }
+    if (!isAdMediaUrl(mediaUrl)) {
+      setFormError("Please paste a direct image link starting with https:// and ending with .gif, .jpg, .jpeg, .png or .webp.");
+      return;
+    }
     let url;
     try { url = new URL(linkUrl.trim()); } catch {
-      setFileError("Please enter a valid link starting with http:// or https://.");
+      setFormError("Please enter a valid link starting with http:// or https://.");
       return;
     }
     if (url.protocol !== "http:" && url.protocol !== "https:") {
-      setFileError("Please enter a valid link starting with http:// or https://.");
+      setFormError("Please enter a valid link starting with http:// or https://.");
       return;
     }
-    const mediaType = file.type.startsWith("video/") || /\.(mp4|webm)$/i.test(file.name) ? "video" : "gif";
+    const mediaType = /\.gif$/i.test(new URL(mediaUrl.trim()).pathname) ? "gif" : "image";
     setCreating(true);
-    setUploadPct(0);
     try {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const sref = storageRef(storage, `ads/${Date.now()}_${safeName}`);
-      const task = uploadBytesResumable(sref, file);
-      const mediaUrl = await new Promise((resolve, reject) => {
-        task.on(
-          "state_changed",
-          (snap) => setUploadPct(Math.round((snap.bytesTransferred / snap.totalBytes) * 100)),
-          (err) => reject(err),
-          async () => resolve(await getDownloadURL(task.snapshot.ref))
-        );
-      });
       const now = Date.now();
       await addDoc(collection(db, "ads"), {
         title: title.trim(),
         mediaType,
-        mediaUrl,
+        mediaUrl: mediaUrl.trim(),
         linkUrl: url.toString(),
         placement,
         durationDays,
@@ -379,15 +322,14 @@ function AdsManager({ user }) {
       });
       setTitle("");
       setLinkUrl("");
+      setMediaUrl("");
+      setMediaOk(false);
       setPlacement("home");
       setDurationDays(10);
-      setFile(null);
-      setFilePreview("");
-      setUploadPct(0);
       setFormMsg("Ad created — it is live now.");
       setReloadAds((k) => k + 1);
     } catch (e) {
-      setFileError("Could not create the ad. " + e.message);
+      setFormError("Could not create the ad. " + e.message);
     } finally {
       setCreating(false);
     }
@@ -410,8 +352,6 @@ function AdsManager({ user }) {
     setBusyId(ad.id);
     try {
       await deleteDoc(doc(db, "ads", ad.id));
-      // Best effort — the file may already be gone; the ad record is deleted either way.
-      try { await deleteObject(storageRef(storage, ad.mediaUrl)); } catch { /* ignore */ }
       setAds((prev) => prev.filter((a) => a.id !== ad.id));
     } catch (e) {
       setAdsError("Could not delete the ad. " + e.message);
@@ -420,13 +360,11 @@ function AdsManager({ user }) {
     }
   };
 
-  const isVideoFile = file && (file.type.startsWith("video/") || /\.(mp4|webm)$/i.test(file.name));
-
   return (
     <div className="card" style={{ marginBottom: "1.5rem" }}>
       <h3><Megaphone size={18} className="icon-inline" /> Ads</h3>
       <p style={{ color: "var(--muted)" }}>
-        Show a GIF or a short video (10 seconds or less) as an ad on the site.
+        Show an image or GIF as an ad on the site.
         Pick where it shows and for how long — it stops by itself when the time ends.
       </p>
       {adsError && <LoadError message={adsError} onRetry={() => setReloadAds((k) => k + 1)} />}
@@ -436,24 +374,28 @@ function AdsManager({ user }) {
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Book Fair 2026" />
       </label>
       <label>
-        Ad file — GIF or video (10 seconds or less, max 10 MB)
-        <span className="hint">Choose a .gif image or an .mp4 / .webm video from your device.</span>
+        Ad image — direct link
+        <span className="hint">Paste the direct link of an image that is already hosted online — for example an image deployed with this site under /ads/. The image itself is not uploaded here.</span>
         <input
-          type="file"
-          accept=".gif,.mp4,.webm"
-          onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }}
+          value={mediaUrl}
+          onChange={(e) => { setMediaUrl(e.target.value); setMediaOk(false); setFormError(""); }}
+          placeholder="https://resume-cv-maker-bd.web.app/ads/my-ad.gif"
+          inputMode="url"
         />
       </label>
-      {filePreview && (
+      {isAdMediaUrl(mediaUrl) && (
         <div style={{ marginTop: "0.6rem" }}>
-          {isVideoFile ? (
-            <video src={filePreview} className="ad-thumb" style={{ width: 200, height: 112 }} muted playsInline controls />
-          ) : (
-            <img src={filePreview} alt="Ad preview" className="ad-thumb" style={{ width: 200, height: 112 }} />
+          <img
+            src={mediaUrl.trim()}
+            alt="Ad preview"
+            className="ad-thumb"
+            style={{ width: 200, height: 112 }}
+            onLoad={() => setMediaOk(true)}
+            onError={() => { setMediaOk(false); setFormError("Couldn't load that image — check the link"); }}
+          />
+          {mediaOk && (
+            <p style={{ color: "var(--muted)", fontSize: "0.85rem" }}>Preview looks good.</p>
           )}
-          <p style={{ color: "var(--muted)", fontSize: "0.85rem" }}>
-            {file?.name} ({file ? (file.size / 1024 / 1024).toFixed(2) : "0"} MB)
-          </p>
         </div>
       )}
       <label>
@@ -479,17 +421,17 @@ function AdsManager({ user }) {
           </select>
         </label>
       </div>
-      {fileError && <div className="error-box">{fileError}</div>}
+      {formError && <div className="error-box">{formError}</div>}
       {formMsg && <p style={{ color: "var(--success)" }}>{formMsg}</p>}
       <button className="btn" style={{ marginTop: "0.8rem" }} onClick={createAd} disabled={creating}>
         {creating ? (
           <>
             <LoaderCircle size={16} className="icon-inline spin-icon" />{" "}
-            {uploadPct > 0 && uploadPct < 100 ? `Uploading… ${uploadPct}%` : "Creating…"}
+            Creating…
           </>
         ) : (
           <>
-            <Upload size={16} className="icon-inline" /> Create ad
+            <Megaphone size={16} className="icon-inline" /> Create ad
           </>
         )}
       </button>
@@ -506,11 +448,7 @@ function AdsManager({ user }) {
             const expired = days === null || days <= 0;
             return (
               <div className="ad-row" key={ad.id}>
-                {ad.mediaType === "video" ? (
-                  <video src={ad.mediaUrl} className="ad-thumb" muted playsInline preload="metadata" />
-                ) : (
-                  <img src={ad.mediaUrl} alt={ad.title} className="ad-thumb" />
-                )}
+                <img src={ad.mediaUrl} alt={ad.title} className="ad-thumb" />
                 <div style={{ flex: 1, minWidth: 200 }}>
                   <strong>{ad.title}</strong>
                   <p style={{ color: "var(--muted)", fontSize: "0.9rem", margin: "0.2rem 0" }}>
