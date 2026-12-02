@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Routes, Route, Link, useLocation } from "react-router-dom";
-import { Sparkles, Sun, Moon, Menu, X, ChevronDown, Mail, Phone, Download } from "lucide-react";
+import { Sparkles, Sun, Moon, Menu, X, ChevronDown, Mail, Phone, Download, Wallet } from "lucide-react";
 import { FaGithub, FaLinkedin, FaFacebookF, FaInstagram, FaWhatsapp } from "react-icons/fa";
 import {
   onAuthStateChanged,
@@ -17,6 +17,7 @@ import {
   getPendingReferralCode,
   clearPendingReferralCode,
   claimReferral,
+  ensureReferralCode,
 } from "./affiliate";
 import Landing from "./components/Landing";
 import Builder from "./components/Builder";
@@ -81,6 +82,11 @@ function Header({ user, profile, theme, toggleTheme }) {
   // The name saved in Profile Settings wins over the Google account name.
   const shownName = profile?.displayName || user?.displayName || user?.email || "U";
   const initial = shownName.trim().charAt(0).toUpperCase();
+  // Wallet balance chip (Maisha, 2026-12-02): the profile snapshot
+  // already live-listens to users/{uid}, so the balance updates
+  // without a refresh. Signed-in users always see a number,
+  // including ৳0 before their first referral reward.
+  const balance = Number(profile?.walletBalance || 0);
 
   // Close the profile dropdown when the user clicks anywhere else, or
   // presses Escape.
@@ -134,6 +140,11 @@ function Header({ user, profile, theme, toggleTheme }) {
             >
               {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
             </button>
+          )}
+          {user && (
+            <Link className="wallet-chip" to="/dashboard" onClick={closeMenus} aria-label={`Wallet balance ৳${balance}`} title="Wallet balance — open My Dashboard">
+              <Wallet size={15} /> ৳{balance}
+            </Link>
           )}
           {user ? (
             <div className="profile" ref={profileRef}>
@@ -206,6 +217,11 @@ function Header({ user, profile, theme, toggleTheme }) {
             </button>
           )}
           {user && <Link to="/profile" onClick={closeMenus}>Profile Settings</Link>}
+          {user && (
+            <Link to="/dashboard" onClick={closeMenus} className="mobile-wallet-chip">
+              <Wallet size={18} /> Wallet balance: <strong>৳{balance}</strong>
+            </Link>
+          )}
           {isAdmin && <Link to="/superadmin" onClick={closeMenus}>Superadmin</Link>}
           {!user && <Link to="/login" onClick={closeMenus}>Sign in with Google</Link>}
         </nav>
@@ -432,6 +448,11 @@ export default function App() {
   // Affiliate reward notice, e.g. "You and Roni both earned ৳5!" —
   // shown once after a referral reward lands, dismissible.
   const [referralNotice, setReferralNotice] = useState("");
+  // Affiliate link for everyone (Maisha, 2026-12-02): the referral
+  // code is created right after sign-in for users who do not have
+  // one yet. This remembers which user it already tried, so the
+  // call runs at most once per user per session.
+  const ensureCodeTriedFor = useRef("");
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -453,9 +474,11 @@ export default function App() {
         // Upsert the user profile on every sign-in — but NEVER overwrite
         // a display name the user saved in Profile Settings, and never
         // reset createdAt. The saved name wins over the Google name.
+        let hadReferralCode = false;
         try {
           const ref = doc(db, "users", u.uid);
           const snap = await getDoc(ref);
+          hadReferralCode = Boolean(snap.exists() && snap.data().referralCode);
           const data = {
             uid: u.uid,
             email: u.email,
@@ -472,6 +495,15 @@ export default function App() {
         } catch (e) {
           // Profile upsert must never break sign-in; it is retried next sign-in.
           console.warn("User profile upsert failed:", e.message);
+        }
+        // Affiliate link for everyone: if this user has no referral
+        // code yet, ask the server to create one now, so the link
+        // exists even before the user opens the Dashboard (which
+        // still ensures it as a fallback). Fire-and-forget — it never
+        // blocks sign-in, and it runs once per user per session.
+        if (!hadReferralCode && ensureCodeTriedFor.current !== u.uid) {
+          ensureCodeTriedFor.current = u.uid;
+          ensureReferralCode().catch((e) => console.warn("Referral code setup failed:", e.message));
         }
         // Affiliate referral (Maisha, 2026-12-02): if the user arrived
         // through someone's link, the SERVER decides the reward —

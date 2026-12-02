@@ -116,6 +116,16 @@ label .hint { display: block; font-weight: 400; color: var(--muted); font-size: 
 /* PWA "Install app" entry inside the mobile menu — styled like the menu
    links. The header button is hidden on phones (see the 900px block). */
 .mobile-install-btn { display: flex; align-items: center; gap: 0.55rem; width: 100%; padding: 0.65rem 0.4rem; font-family: var(--font-mono); font-weight: 600; font-size: 1.05rem; color: var(--text); background: none; border: none; border-bottom: 1px solid var(--border); text-align: left; cursor: pointer; }
+/* Wallet balance chip in the navbar (Maisha, 2026-12-02): next to the
+   profile avatar for signed-in users; taps through to the Dashboard,
+   where the wallet lives. The balance comes from the live profile
+   snapshot, so it updates without a refresh. */
+.wallet-chip { display: inline-flex; align-items: center; gap: 0.35rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 0.35rem 0.7rem; font-family: var(--font-mono); font-weight: 700; font-size: 0.88rem; color: var(--text); white-space: nowrap; }
+.wallet-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
+/* Wallet balance row inside the hamburger menu (phones): the header
+   chip hides there so the one-row bar never crowds. */
+.mobile-wallet-chip { display: flex; align-items: center; gap: 0.55rem; }
+.mobile-wallet-chip strong { margin-left: auto; }
 
 /* Buttons */
 .btn {
@@ -428,8 +438,10 @@ table.tbl th { color: var(--muted); }
   .nav-desktop { display: none; }
   .hamburger { display: inline-flex; }
   /* The header Install button hides on phones — it lives in the hamburger
-     menu there instead, so the one-row bar never crowds. */
+     menu there instead, so the one-row bar never crowds. The wallet
+     chip does the same: the menu row carries it on phones. */
   .install-btn { display: none; }
+  .wallet-chip { display: none; }
   .profile-name { display: none; }
   .profile-btn { padding: 0.2rem; }
   .signin-full { display: none; }
