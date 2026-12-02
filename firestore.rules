@@ -13,12 +13,14 @@ service cloud.firestore {
     }
 
     // User profiles: each user can read/write ONLY their own doc.
-    // Superadmin can read all user docs. Superadmin can also update
-    // ONLY the Pro fields (proUntil, isPro) and the Humanize fields
-    // (humanizeUntil, humanizePlan) of any user — that is how the
-    // server activates Pro or Humanize after a verified demo payment.
-    // Nothing else about another user's profile can be changed by
-    // the superadmin.
+    // Superadmin can read all user docs.
+    // WALLET + PLAN FIELDS ARE SERVER-ONLY: walletBalance, isPro,
+    // proUntil, humanizeUntil, humanizePlan, referredBy and
+    // referralCode can NEVER be written by any client — not even the
+    // superadmin's browser. Only the wallet server (Firebase Admin
+    // SDK, which bypasses these rules) moves money and activates
+    // plans, after verifying the payment or the referral. That is
+    // what stops anyone from giving themselves a balance or Pro.
     // The email is NEVER changeable from the site: an owner update may
     // touch only displayName, username, photoURL and lastSeen, so the
     // stored email always stays equal to the Google sign-in email.
@@ -31,8 +33,6 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'username', 'photoURL', 'lastSeen', 'createdAt']);
       allow update: if isOwner(uid)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'username', 'photoURL', 'lastSeen']);
-      allow update: if isSuperadmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['proUntil', 'isPro', 'humanizeUntil', 'humanizePlan']);
       allow delete: if false;
     }
 
@@ -51,22 +51,39 @@ service cloud.firestore {
       allow update: if false;
     }
 
-    // bKash payment requests (manual Pro / Humanize approval): a
-    // signed-in user can create their own request (the amount must
-    // match the plan — Pro 199, Humanize 49 for 10 days, Humanize 99
-    // for 1 month — and status starts as pending) and read only their
-    // own requests. The superadmin can read all requests and approve
-    // / reject them.
+    // Payments: NO client can create a payment record — not even a
+    // "pending" one. Every payment is written by the wallet server
+    // (Admin SDK) only after it verified the money: the SSLCommerz
+    // demo flow, or a wallet purchase from a balance the server
+    // checked. A signed-in user can read only their own payments;
+    // the superadmin can read all of them.
     match /payments/{payId} {
-      allow create: if isSignedIn()
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.status == 'pending'
-        && ((request.resource.data.plan == 'pro' && request.resource.data.amount == 199)
-          || (request.resource.data.plan == 'humanize-49' && request.resource.data.amount == 49)
-          || (request.resource.data.plan == 'humanize-99' && request.resource.data.amount == 99));
       allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isSuperadmin());
       allow update: if isSuperadmin();
       allow delete: if false;
+    }
+
+    // Wallet transactions (Maisha, 2026-12-02): one row per credit or
+    // debit — referral rewards, revisit rewards, wallet purchases.
+    // Written ONLY by the wallet server (Admin SDK). Each user reads
+    // only their own history, which is what the Dashboard shows.
+    match /walletTxns/{txnId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    // Referral codes + referral pairs (Maisha, 2026-12-02): the
+    // referralCodes/{code} -> uid registry and the
+    // referralPairs/{referrerUid}_{refereeUid} records (last reward
+    // time, reward count) that enforce the once-per-90-days rule.
+    // NO client can read or write them at all — only the wallet
+    // server (Admin SDK). The browser gets a user's own code from
+    // the server endpoint, never from Firestore directly.
+    match /referralCodes/{code} {
+      allow read, write: if false;
+    }
+    match /referralPairs/{pairId} {
+      allow read, write: if false;
     }
 
     // CVs / resumes: each user can read/write ONLY docs they own.

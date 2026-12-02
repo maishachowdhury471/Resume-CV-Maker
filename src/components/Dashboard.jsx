@@ -10,6 +10,7 @@ import { TEMPLATES } from "../data";
 import { useProStatus, formatProUntil } from "../pro";
 import { formatMaintenanceUntil } from "./Maintenance";
 import AdSlot from "./AdSlot";
+import Affiliate from "./Affiliate";
 import { PageLoader, DocGridSkeleton, TableSkeleton, LoadError } from "./LoadingState";
 
 function fmtTime(ts) {
@@ -137,6 +138,9 @@ export default function Dashboard({ user }) {
           </>
         )}
       </div>
+      {/* Affiliate + Wallet (Maisha, 2026-12-02): the user's own
+          affiliate link, wallet balance and transaction history. */}
+      <Affiliate user={user} profile={profile} />
       {error && <LoadError message={error} onRetry={() => setReloadKey((k) => k + 1)} />}
       <div style={{ marginBottom: "1.5rem", display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
         <button className="btn" onClick={() => navigate("/builder")}>+ Create new CV</button>
@@ -635,7 +639,7 @@ export function Superadmin({ user }) {
                   <td>{p.userName || "—"}<br /><span style={{ color: "var(--muted)" }}>{p.userEmail}</span></td>
                   <td>{p.package || p.plan || "Pro"}</td>
                   <td>৳{p.amount}</td>
-                  <td>{p.provider === "sslcommerz-sandbox" ? "SSLCommerz demo" : "—"}</td>
+                  <td>{p.provider === "sslcommerz-sandbox" ? "SSLCommerz demo" : p.provider === "wallet" ? "Wallet" : "—"}</td>
                   <td>{p.trxId || p.tran_id || "—"}</td>
                   <td><span className={`status-chip ${p.status}`}>{p.status}</span></td>
                 </tr>

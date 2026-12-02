@@ -12,6 +12,7 @@ import {
 import { db } from "../firebase";
 import { PRO_PRICE_BDT, PRO_DAYS, useProStatus, formatProUntil } from "../pro";
 import SslDemoPay from "./SslDemoPay";
+import WalletPay from "./WalletPay";
 import { TableSkeleton, LoadError } from "./LoadingState";
 
 function fmtTime(ts) {
@@ -52,8 +53,9 @@ export default function Pro({ user }) {
         <p className="bkash-eyebrow">Resume CV Maker • Pro</p>
         <h1>Go Pro — ৳{PRO_PRICE_BDT} / month</h1>
         <p>Unlock all 20 templates for 1 month. Pay online on the secure
-        SSLCommerz demo page — Pro activates automatically right after a
-        successful payment. Demo / test mode: no real money moves.</p>
+        SSLCommerz demo page, or pay from your wallet balance — Pro
+        activates automatically right after a successful payment. Demo /
+        test mode: no real money moves.</p>
         {user && isPro && (
           <p className="pro-active"><Sparkles size={18} className="icon-inline" /> You are Pro until {formatProUntil(profile)}.</p>
         )}
@@ -75,7 +77,12 @@ export default function Pro({ user }) {
           </p>
         </div>
 
-        <SslDemoPay planId="pro" user={user} />
+        <div>
+          <SslDemoPay planId="pro" user={user} />
+          <div style={{ marginTop: "1.5rem" }}>
+            <WalletPay planId="pro" user={user} onPaid={() => setPaymentsKey((k) => k + 1)} />
+          </div>
+        </div>
       </div>
 
       <div className="card" style={{ marginTop: "1.5rem" }}>

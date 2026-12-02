@@ -20,6 +20,7 @@ import {
 import { db } from "../firebase";
 import { HUMANIZE_PLANS, useHumanizeStatus, formatHumanizeUntil } from "../humanize";
 import SslDemoPay from "./SslDemoPay";
+import WalletPay from "./WalletPay";
 import { TableSkeleton, LoadError } from "./LoadingState";
 
 function fmtTime(ts) {
@@ -63,8 +64,9 @@ export default function Humanize({ user }) {
         <p>Rewrite your CV text so it reads naturally, like a person wrote
         it — not like a machine. The rewriting happens on your own device:
         your text is never uploaded anywhere. Pay online on the secure
-        SSLCommerz demo page — Humanize activates automatically right after
-        a successful payment. Demo / test mode: no real money moves.</p>
+        SSLCommerz demo page, or pay from your wallet balance — Humanize
+        activates automatically right after a successful payment. Demo /
+        test mode: no real money moves.</p>
         {user && isHumanize && (
           <p className="pro-active"><Sparkles size={18} className="icon-inline" /> Humanize is active until {formatHumanizeUntil(profile)}.</p>
         )}
@@ -110,7 +112,12 @@ export default function Humanize({ user }) {
           </p>
         </div>
 
-        <SslDemoPay planId={planId} user={user} />
+        <div>
+          <SslDemoPay planId={planId} user={user} />
+          <div style={{ marginTop: "1.5rem" }}>
+            <WalletPay planId={planId} user={user} onPaid={() => setPaymentsKey((k) => k + 1)} />
+          </div>
+        </div>
       </div>
 
       {user && (paymentsLoading || paymentsError || myPayments.length > 0) && (

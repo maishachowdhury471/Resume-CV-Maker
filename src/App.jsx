@@ -12,6 +12,12 @@ import {
 import { doc, getDoc, setDoc, serverTimestamp, onSnapshot } from "firebase/firestore";
 import { auth, db, googleProvider, SUPERADMIN_EMAIL } from "./firebase";
 import { useProStatus } from "./pro";
+import {
+  captureReferralCode,
+  getPendingReferralCode,
+  clearPendingReferralCode,
+  claimReferral,
+} from "./affiliate";
 import Landing from "./components/Landing";
 import Builder from "./components/Builder";
 import Dashboard, { Superadmin } from "./components/Dashboard";
@@ -422,11 +428,21 @@ export default function App() {
   const [authError, setAuthError] = useState("");
   const [signingIn, setSigningIn] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem("cvm-theme") || "light");
+  // Affiliate reward notice, e.g. "You and Roni both earned ৳5!" —
+  // shown once after a referral reward lands, dismissible.
+  const [referralNotice, setReferralNotice] = useState("");
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("cvm-theme", theme);
   }, [theme]);
+
+  // Affiliate link (?ref=CODE on any route): remember it now, before
+  // the auth listener below runs, so the reward can be claimed as
+  // soon as the visitor signs in. Last click wins.
+  useEffect(() => {
+    captureReferralCode();
+  }, []);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (u) => {
@@ -455,6 +471,26 @@ export default function App() {
         } catch (e) {
           // Profile upsert must never break sign-in; it is retried next sign-in.
           console.warn("User profile upsert failed:", e.message);
+        }
+        // Affiliate referral (Maisha, 2026-12-02): if the user arrived
+        // through someone's link, the SERVER decides the reward —
+        // both users get ৳5 on a first signup, or on a revisit after
+        // 90 days. The pending code is cleared on any definitive
+        // server answer; on a network failure it stays, so the claim
+        // retries at the next sign-in. This never blocks sign-in.
+        try {
+          const pending = getPendingReferralCode();
+          if (pending) {
+            const res = await claimReferral(pending);
+            clearPendingReferralCode();
+            if (res.rewarded) {
+              setReferralNotice(
+                `You and ${res.referrerName || "your friend"} both earned ৳5!`
+              );
+            }
+          }
+        } catch (e) {
+          console.warn("Referral claim failed:", e.message);
         }
       }
     });
@@ -499,6 +535,8 @@ export default function App() {
         authError={authError}
         signIn={signIn}
         signingIn={signingIn}
+        referralNotice={referralNotice}
+        onDismissReferralNotice={() => setReferralNotice("")}
       />
     </BrowserRouter>
   );
@@ -541,7 +579,7 @@ function MaintenanceBanner({ user, until }) {
 // Maisha (2026-12-01): the sign-in page (/login) has NO header and NO
 // footer — just the sign-in card plus a Home link in the top-left corner
 // (that link lives in Login.jsx). Every other page keeps header + footer.
-function AppShell({ user, profile, theme, toggleTheme, authReady, authError, signIn, signingIn }) {
+function AppShell({ user, profile, theme, toggleTheme, authReady, authError, signIn, signingIn, referralNotice, onDismissReferralNotice }) {
   const isLoginPage = useLocation().pathname === "/login";
   const isSuperadmin = user?.email === SUPERADMIN_EMAIL;
 
@@ -585,6 +623,14 @@ function AppShell({ user, profile, theme, toggleTheme, authReady, authError, sig
       <main className="app-main">
         {authError && (
           <div className="container"><div className="error-box">{authError}</div></div>
+        )}
+        {referralNotice && (
+          <div className="container">
+            <div className="notice" style={{ display: "flex", gap: "0.6rem", alignItems: "center", justifyContent: "space-between" }}>
+              <span>{referralNotice}</span>
+              <button type="button" className="btn ghost small" onClick={onDismissReferralNotice}>Dismiss</button>
+            </div>
+          </div>
         )}
         {!authReady || !maintLoaded ? (
           <PageLoader />
