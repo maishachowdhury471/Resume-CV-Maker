@@ -570,7 +570,7 @@ export function Superadmin({ user }) {
           getCountFromServer(collection(db, "users")),
           getCountFromServer(collection(db, "cvs")),
         ]);
-        const uSnap = await getDocs(query(collection(db, "users"), orderBy("lastSeen", "desc")));
+        const uSnap = await getDocs(query(collection(db, "users"), orderBy("createdAt", "desc")));
         const userList = uSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
         const cSnap = await getDocs(query(collection(db, "cvs"), orderBy("updatedAt", "desc")));
         const cvList = cSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
