@@ -219,7 +219,8 @@ export default function Dashboard({ user }) {
 
 // Ads manager (Maisha, 2026-12-01; image/GIF-only since 2026-12-02):
 // the superadmin creates ads — an image or GIF — from this card. Each
-// ad has a click link, a placement (Home / Dashboard / Builder) and a
+// ad has a click link, a placement (Home top / Home below templates /
+// Dashboard / Builder) and a
 // duration (10 days / 30 days / 3 months). The duration counts from
 // creation; when it ends the ad stops showing by itself. No files are
 // uploaded here: the image must already be hosted somewhere (for
@@ -227,7 +228,8 @@ export default function Dashboard({ user }) {
 // link is pasted in the form. Ad records live in the Firestore "ads"
 // collection. Only the superadmin can see or use this card.
 const AD_PLACEMENTS = [
-  { value: "home", label: "Home page" },
+  { value: "home-top", label: "Home (top)" },
+  { value: "home", label: "Home (below templates)" },
   { value: "dashboard", label: "Dashboard" },
   { value: "builder", label: "Builder" },
 ];

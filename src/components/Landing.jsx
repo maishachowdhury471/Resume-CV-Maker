@@ -79,6 +79,8 @@ export default function Landing({ user }) {
 
   return (
     <div className="landing">
+      {/* Ad slot at the very top of the home page, above the hero (Maisha, 2026-12-02) */}
+      <AdSlot placement="home-top" />
       {/* (a) Hero — dark green panel, huge bold type, like the reference */}
       <div className="container ld-hero-wrap fade-up">
         <section className="ld-hero">
