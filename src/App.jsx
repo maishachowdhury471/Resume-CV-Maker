@@ -20,7 +20,8 @@ import {
 } from "./affiliate";
 import Landing from "./components/Landing";
 import Builder from "./components/Builder";
-import Dashboard, { Superadmin } from "./components/Dashboard";
+import Dashboard from "./components/Dashboard";
+import { SuperadminOverview, SuperadminUsers, SuperadminPayments, SuperadminCvs } from "./components/Superadmin";
 import Login from "./components/Login";
 import Pro from "./components/Pro";
 import ProfileSettings from "./components/ProfileSettings";
@@ -649,7 +650,10 @@ function AppShell({ user, profile, theme, toggleTheme, authReady, authError, sig
             <Route path="/about" element={<About />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
-            <Route path="/superadmin" element={<Superadmin user={user} />} />
+            <Route path="/superadmin" element={<SuperadminOverview user={user} />} />
+            <Route path="/superadmin/users" element={<SuperadminUsers user={user} />} />
+            <Route path="/superadmin/payments" element={<SuperadminPayments user={user} />} />
+            <Route path="/superadmin/cvs" element={<SuperadminCvs user={user} />} />
             <Route path="*" element={<Landing user={user} />} />
           </Routes>
         )}

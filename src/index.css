@@ -131,6 +131,11 @@ label .hint { display: block; font-weight: 400; color: var(--muted); font-size: 
 .btn.ghost { background: var(--surface-2); color: var(--text); box-shadow: none; border: 1px solid var(--border); }
 .btn.small { padding: 0.4rem 0.9rem; font-size: 0.85rem; }
 .btn.danger { background: var(--danger); box-shadow: none; }
+/* Superadmin tabs (Maisha, 2026-12-02): the four superadmin pages —
+   Overview, Users, Payments, CVs — share one tab row at the top. The
+   active tab is highlighted; the rest look like ghost buttons. */
+.superadmin-tabs { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.superadmin-tabs .tab-active { background: var(--accent-soft); border-color: var(--accent); }
 /* PWA "Install app" button in the header — deep green, brand colour. Shown
    only when the browser fires beforeinstallprompt (see App.jsx). */
 .install-btn { background: #0b3d22; box-shadow: 0 6px 18px rgba(11, 61, 34, 0.35); color: #fff; }
