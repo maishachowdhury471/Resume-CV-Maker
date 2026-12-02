@@ -204,7 +204,6 @@ function Header({ user, profile, theme, toggleTheme }) {
         <nav className="mobile-menu" aria-label="Mobile">
           <Link to="/" onClick={closeMenus}>Home</Link>
           <Link to="/builder" onClick={closeMenus}>Builder</Link>
-          <Link to="/dashboard" onClick={closeMenus}>My Dashboard</Link>
           {canInstall && (
             <button
               className="mobile-install-btn"
@@ -216,13 +215,11 @@ function Header({ user, profile, theme, toggleTheme }) {
               <Download size={18} /> Install app
             </button>
           )}
-          {user && <Link to="/profile" onClick={closeMenus}>Profile Settings</Link>}
           {user && (
             <Link to="/dashboard" onClick={closeMenus} className="mobile-wallet-chip">
               <Wallet size={18} /> Wallet balance: <strong>৳{balance}</strong>
             </Link>
           )}
-          {isAdmin && <Link to="/superadmin" onClick={closeMenus}>Superadmin</Link>}
           {!user && <Link to="/login" onClick={closeMenus}>Sign in with Google</Link>}
         </nav>
       )}
