@@ -12,6 +12,7 @@ import {
 import { doc, getDoc, setDoc, serverTimestamp, onSnapshot } from "firebase/firestore";
 import { auth, db, googleProvider, SUPERADMIN_EMAIL } from "./firebase";
 import { useProStatus } from "./pro";
+import { applySeo } from "./seo";
 import {
   captureReferralCode,
   getPendingReferralCode,
@@ -610,8 +611,13 @@ function MaintenanceBanner({ user, until }) {
 // footer — just the sign-in card plus a Home link in the top-left corner
 // (that link lives in Login.jsx). Every other page keeps header + footer.
 function AppShell({ user, profile, theme, toggleTheme, authReady, authError, signIn, signingIn, referralNotice, onDismissReferralNotice }) {
-  const isLoginPage = useLocation().pathname === "/login";
+  const { pathname } = useLocation();
+  const isLoginPage = pathname === "/login";
   const isSuperadmin = user?.email === SUPERADMIN_EMAIL;
+
+  // Per-route title + meta description (src/seo.js). Runs on every
+  // navigation, so going back restores the right title too.
+  useEffect(() => { applySeo(pathname); }, [pathname]);
 
   // Maintenance mode (config/maintenance in Firestore), live via
   // onSnapshot — the site switches the moment the superadmin turns

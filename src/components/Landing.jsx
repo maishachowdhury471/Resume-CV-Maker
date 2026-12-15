@@ -21,16 +21,24 @@ const FAQ = [
     a: "Yes. 4 templates are free and fully editable, and you can try the builder and download your PDF without paying anything. Pro (৳199/month) unlocks all 20 templates and all 20 colours.",
   },
   {
+    q: "How do I make a CV for a job in Bangladesh?",
+    a: "Pick a free template, fill in 8 simple steps with your education, skills and experience, then sign in with Google to download the PDF. For government jobs in Bangladesh, use a CV (2 to 4 pages). For company jobs and internships, use a 1-page Resume.",
+  },
+  {
     q: "CV or Resume — which one do I need?",
     a: "Use a Resume for your first job, internships and company jobs — it is exactly 1 page. Use a CV for government jobs, teaching or research — it is 2 to 4 pages. Not sure? Take the helper above.",
   },
   {
+    q: "What is the best CV format for a fresher in Bangladesh?",
+    a: "Keep it simple and honest: your name and contact details at the top, a short career objective, your education, skills, and any projects or internships. A Resume for company jobs is exactly 1 page; a CV for government jobs is 2 to 4 pages. Every template here already follows this format — you just fill in your details.",
+  },
+  {
     q: "Do I need to sign in?",
-    a: "No. You can try the builder without an account. Sign in with Google only when you want to save your CVs in your own dashboard.",
+    a: "No. You can try the builder without an account. Sign in with Google when you want to download your PDF or save your CVs in your own dashboard.",
   },
   {
     q: "How do I download the PDF?",
-    a: "One click downloads a clean PDF named after you — ready to send to any employer. A Resume must fit on 1 page and a CV on 2 to 4 pages.",
+    a: "Sign in with Google (free), then one click downloads a clean PDF named after you — ready to send to any employer. A Resume must fit on 1 page and a CV on 2 to 4 pages.",
   },
   {
     q: "What does Pro unlock?",
@@ -84,13 +92,13 @@ export default function Landing({ user }) {
       {/* (a) Hero — dark green panel, huge bold type, like the reference */}
       <div className="container ld-hero-wrap fade-up">
         <section className="ld-hero">
-          <p className="ld-eyebrow">CV &amp; Resume Maker — for students &amp; freshers</p>
+          <p className="ld-eyebrow">CV &amp; Resume Maker — for students &amp; freshers in Bangladesh</p>
           <h1>
-            Make a <span className="ld-highlight">professional CV or resume</span>
+            Make a <span className="ld-highlight">professional CV or resume</span> online
             <br />in minutes — free, forever.
           </h1>
           <p className="ld-hero-sub">
-            Built for university students and freshers who have never made a CV before.
+            Built for university students and freshers in Bangladesh who have never made a CV before.
             Answer a few questions, fill in 8 simple steps, and download a beautiful PDF.
             4 templates are free — Pro (৳199/month) unlocks all 20.
           </p>
@@ -119,7 +127,7 @@ export default function Landing({ user }) {
       <section className="ld-band ld-band--cream" id="why">
         <div className="section container">
           <h2>Why use it?</h2>
-          <p className="sub">Everything a student or fresher needs to make a first CV — nothing confusing.</p>
+          <p className="sub">Everything a student or fresher in Bangladesh needs to make a first CV — nothing confusing.</p>
           <div className="ld-benefits">
             {BENEFITS.map((b) => (
               <div className="card ld-benefit" key={b.title}>
@@ -203,7 +211,7 @@ export default function Landing({ user }) {
       {/* (e) The 20 templates */}
       <section className="ld-band" id="templates">
         <div className="section container">
-          <h2>20 templates — 4 free, 16 Pro</h2>
+          <h2>20 CV &amp; resume templates — 4 free, 16 Pro</h2>
           <p className="sub">4 templates are free and fully editable. Pro (৳199/month) unlocks all 20. Pick a design — the example content loads in, and you edit every word to make it yours. Every template has its own example person — a nurse, a teacher, a banker, a designer, an engineer, a fresher and more — so you can see how a real CV looks for that kind of job.</p>
           <div className="ld-pills">
             <a className="ld-pill ld-pill--active" href="#templates">All templates</a>
@@ -250,7 +258,7 @@ export default function Landing({ user }) {
       {/* How it works — kept exactly as before */}
       <section className="ld-band ld-band--cream">
         <div className="section container">
-          <h2>How it works</h2>
+          <h2>How to make your CV online</h2>
           <p className="sub">From blank page to a ready PDF in 4 easy steps.</p>
           <div className="grid-3">
             <div className="card"><div className="num">1</div><h3>Pick a template</h3><p>Choose one of 4 free designs, or go Pro to unlock all 20 — and pick a colour you like. CV or Resume — your choice.</p></div>
